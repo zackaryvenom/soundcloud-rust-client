@@ -46,13 +46,12 @@ mod desktop {
         dpi::{LogicalPosition, LogicalSize},
         event::WindowEvent,
         event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
-        window::{Icon, ResizeDirection, Window, WindowId},
+        window::{Icon, Window, WindowId},
     };
     use wry::{Rect, WebView, WebViewBuilder, WebViewExtWindows};
 
     const SOUNDCLOUD_URL: &str = "https://soundcloud.com/";
     const DISCORD_APPLICATION_ID: &str = "1090770350251458592";
-    const TITLEBAR_HEIGHT: u32 = 34;
     const FILTER_LIST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
     const APP_ICON_PNG: &[u8] = include_bytes!("../assets/rustcloud.png");
     const FILTER_LIST_URLS: &[&str] = &[
@@ -90,8 +89,8 @@ mod desktop {
         fn default() -> Self {
             Self {
                 ad_block_enabled: true,
-                accent_color: String::from("#ff5500"),
-                theme: String::from("midnight-glass"),
+                accent_color: String::from("#f2f2f2"),
+                theme: String::from("riot-static"),
                 cover_glow_enabled: false,
                 full_playlist_shuffle_enabled: false,
                 discord_rich_presence_enabled: true,
@@ -116,25 +115,6 @@ mod desktop {
         DiscordRichPresence { enabled: bool },
         #[serde(rename = "trackUpdate")]
         TrackUpdate { track: PlaybackTrack },
-        #[serde(rename = "windowControl")]
-        WindowControl { action: WindowAction },
-    }
-
-    #[derive(Clone, Copy, serde::Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    enum WindowAction {
-        Minimize,
-        ToggleMaximize,
-        Close,
-        Drag,
-        ResizeNorth,
-        ResizeNorthEast,
-        ResizeEast,
-        ResizeSouthEast,
-        ResizeSouth,
-        ResizeSouthWest,
-        ResizeWest,
-        ResizeNorthWest,
     }
 
     #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
@@ -380,8 +360,8 @@ mod desktop {
 
     const settings = {
         ad_block_enabled: true,
-        accent_color: '#ff5500',
-        theme: 'midnight-glass',
+        accent_color: '#f2f2f2',
+        theme: 'riot-static',
         cover_glow_enabled: false,
         full_playlist_shuffle_enabled: false,
         discord_rich_presence_enabled: true,
@@ -394,7 +374,7 @@ mod desktop {
     ];
     const supportedThemes = [
         'default', 'midnight-glass', 'neon-pulse', 'warm-vinyl',
-        'forest-glow', 'rose-quartz', 'ocean-breeze', 'custom-glass'
+        'forest-glow', 'rose-quartz', 'ocean-breeze', 'custom-glass', 'riot-static'
     ];
     settings.custom_font = 'Verdana';
     try {
@@ -613,6 +593,9 @@ mod desktop {
                     --theme-card:color-mix(in srgb,var(--accent) 5%,transparent);
                     --theme-border:color-mix(in srgb,var(--accent) 15%,transparent);
                 }
+                :host([data-theme="riot-static"]) {
+                    --theme-surface:#0c0c0e; --theme-card:#ffffff08; --theme-border:#ffffff32;
+                }
                 button, input { font: inherit; }
                 *::-webkit-scrollbar { width:10px; height:10px; }
                 *::-webkit-scrollbar-track { background:var(--theme-surface); }
@@ -634,62 +617,36 @@ mod desktop {
                     padding: 2px 6px; border-radius: 5px; background: #ffffff16;
                     color: #c9c9ce; font-size: 11px;
                 }
-                #window-titlebar {
-                    position:fixed; inset:0 0 auto; z-index:5; height:34px;
-                    display:flex; align-items:stretch; color:#f5f5f7;
-                    background:#17171bf5; border-bottom:1px solid #ffffff18;
-                    user-select:none; pointer-events:auto;
-                }
-                #window-titlebar,
-                #resize-north, #resize-north-east, #resize-north-west { display:none; }
-                #window-titlebar-drag {
-                    display:flex; flex:1; align-items:center; gap:9px;
-                    min-width:0; cursor:default; touch-action:none;
-                }
-                #window-titlebar-controls { position:relative; z-index:7; display:flex; }
-                .window-control {
-                    display:grid; place-items:center; width:46px; height:33px;
-                    padding:0; border:0; color:inherit; background:transparent; cursor:pointer;
-                }
-                .window-control:hover { background:#ffffff1a; }
-                .window-control:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
-                .window-control svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1.2; }
-                #window-close:hover { background:#e81123; }
-                .resize-edge {
-                    position:fixed; z-index:6; pointer-events:auto; touch-action:none;
-                }
-                #resize-north, #resize-south { left:10px; right:10px; height:7px; }
-                #resize-north { top:0; cursor:n-resize; }
-                #resize-south { bottom:0; cursor:s-resize; }
-                #resize-east, #resize-west { top:0; bottom:10px; width:7px; }
-                #resize-east { right:0; cursor:e-resize; }
-                #resize-west { left:0; cursor:w-resize; }
-                #resize-north-east, #resize-south-west {
-                    width:12px; height:12px; cursor:nesw-resize;
-                }
-                #resize-north-west, #resize-south-east {
-                    width:12px; height:12px; cursor:nwse-resize;
-                }
-                #resize-north-east { top:0; right:0; }
-                #resize-north-west { top:0; left:0; }
-                #resize-south-east { right:0; bottom:0; }
-                #resize-south-west { left:0; bottom:0; }
-                :host([data-maximized="true"]) .resize-edge { display:none; }
-                :host([data-theme="midnight-glass"]) #window-titlebar { background:#111827f5; border-color:#2b3d51; }
-                :host([data-theme="neon-pulse"]) #window-titlebar { background:#170f24f5; border-color:#483054; }
-                :host([data-theme="warm-vinyl"]) #window-titlebar { background:#211710f5; border-color:#4d3728; }
-                :host([data-theme="forest-glow"]) #window-titlebar { background:#111e1af5; border-color:#2b4638; }
-                :host([data-theme="rose-quartz"]) #window-titlebar { background:#1d111bf5; border-color:#493044; }
-                :host([data-theme="ocean-breeze"]) #window-titlebar { background:#0e1a24f5; border-color:#294858; }
-                :host([data-theme="custom-glass"]) #window-titlebar {
-                    background:color-mix(in srgb,var(--accent) 8%,#111827f5);
-                    border-color:color-mix(in srgb,var(--accent) 24%,transparent);
-                }
                 #scrim {
                     position: fixed; inset: 0; z-index: 1; background: #0008;
                     opacity: 0; pointer-events: none; transition: opacity 180ms ease;
                 }
                 #scrim.open { opacity: 1; pointer-events: auto; }
+                #navigation-transition {
+                    position:fixed; inset:-8px; z-index:4; opacity:0;
+                    pointer-events:none; background-color:#000;
+                    background-repeat:repeat; background-size:128px 128px;
+                }
+                #navigation-transition.play {
+                    will-change:opacity,transform;
+                    animation:rustcloud-navigation-return 480ms cubic-bezier(.2,.8,.2,1) both;
+                }
+                @media (prefers-reduced-motion:reduce) {
+                    #navigation-transition.play {
+                        animation:rustcloud-navigation-fade 220ms ease-out both;
+                    }
+                    @keyframes rustcloud-navigation-fade {
+                        0% { opacity:.35; }
+                        100% { opacity:0; }
+                    }
+                }
+                @keyframes rustcloud-navigation-return {
+                    0% { opacity:.5; transform:translate3d(-3px,0,0); }
+                    18% { opacity:.42; transform:translate3d(3px,0,0); }
+                    42% { opacity:.27; transform:translate3d(-1px,0,0); }
+                    72% { opacity:.12; transform:translate3d(0,0,0); }
+                    100% { opacity:0; transform:translate3d(0,0,0); }
+                }
                 #panel {
                     position: fixed; inset: 0 0 0 auto; z-index: 2;
                     width: min(390px, calc(100vw - 24px)); padding: 28px;
@@ -771,6 +728,15 @@ mod desktop {
                 .theme-choice[data-theme="custom-glass"] .theme-preview span { background:#78caff; box-shadow:0 0 8px #78caff; }
                 .theme-choice[data-theme="default"] .theme-preview { background:linear-gradient(135deg,#262626,#414141); }
                 .theme-choice[data-theme="default"] .theme-preview span { background:#ff5500; }
+                .theme-choice[data-theme="riot-static"] .theme-preview {
+                    background:
+                        radial-gradient(circle,#ffffff38 0 .4px,transparent .7px),
+                        linear-gradient(135deg,#050505,#252525);
+                    background-size:4px 4px,auto;
+                }
+                .theme-choice[data-theme="riot-static"] .theme-preview span {
+                    background:#f2f2f2; box-shadow:0 0 9px #ffffff90;
+                }
                 .theme-choice-name { display:block; font-size:10px; font-weight:650; line-height:1.2; }
                 .theme-choice-note { display:block; margin-top:3px; color:#92929b; font-size:9px; }
                 :host([data-theme="neon-pulse"]) #panel,
@@ -778,6 +744,27 @@ mod desktop {
                 :host([data-theme="warm-vinyl"]) .card { border-radius:11px; }
                 :host([data-theme="warm-vinyl"]) #panel,
                 :host([data-theme="warm-vinyl"]) #library-panel { border-color:#f2ae5940; }
+                :host([data-theme="riot-static"]) #panel,
+                :host([data-theme="riot-static"]) #library-panel {
+                    border-color:#ffffff48;
+                    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+                    background-size:128px 128px;
+                }
+                :host([data-theme="riot-static"]) #panel { border-left-width:3px; }
+                :host([data-theme="riot-static"]) .card {
+                    border-radius:6px; background:linear-gradient(120deg,#ffffff0b,#ffffff03);
+                    box-shadow:inset 3px 0 #ffffff60;
+                }
+                :host([data-theme="riot-static"]) .section-label {
+                    color:#ededed; letter-spacing:.2em;
+                }
+                :host([data-theme="riot-static"]) h1 {
+                    color:#f4f4f4; font-weight:900; letter-spacing:.025em;
+                    text-transform:uppercase; text-shadow:2px 2px 0 #555;
+                }
+                :host([data-theme="riot-static"]) .theme-choice {
+                    border-radius:5px; text-transform:uppercase; letter-spacing:.035em;
+                }
                 #custom-color {
                     width:32px; height:32px; padding:0; overflow:hidden; border:0;
                     border-radius:50%; background:transparent; cursor:pointer;
@@ -880,28 +867,6 @@ mod desktop {
                 }
                 .library-empty { padding:18px 8px; color:#96969f; font-size:12px; line-height:1.55; }
             </style>
-            <div id="window-titlebar">
-                <div id="window-titlebar-drag" aria-label="Drag window"></div>
-                <div id="window-titlebar-controls">
-                    <button class="window-control" id="window-minimize" aria-label="Minimize">
-                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8"/></svg>
-                    </button>
-                    <button class="window-control" id="window-maximize" aria-label="Maximize">
-                        <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>
-                    </button>
-                    <button class="window-control" id="window-close" aria-label="Close">
-                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1.5 1.5 7 7m0-7-7 7"/></svg>
-                    </button>
-                </div>
-            </div>
-            <div class="resize-edge" id="resize-north" data-action="resizeNorth" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-north-east" data-action="resizeNorthEast" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-east" data-action="resizeEast" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-south-east" data-action="resizeSouthEast" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-south" data-action="resizeSouth" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-south-west" data-action="resizeSouthWest" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-west" data-action="resizeWest" aria-hidden="true"></div>
-            <div class="resize-edge" id="resize-north-west" data-action="resizeNorthWest" aria-hidden="true"></div>
             <button id="library-launcher" aria-expanded="false" aria-controls="library-panel">
                 <span id="library-mark" aria-hidden="true">♫</span><span>Library</span>
             </button>
@@ -918,6 +883,7 @@ mod desktop {
                 <div id="playlist-items"><div class="library-empty">Press refresh to load your playlists.</div></div>
             </aside>
             <div id="scrim"></div>
+            <div id="navigation-transition" aria-hidden="true"></div>
             <aside id="panel" role="dialog" aria-modal="true" aria-label="RustCloud settings">
                 <div class="topline">
                     <div><p class="eyebrow">Personalize</p><h1>Settings</h1></div>
@@ -982,9 +948,16 @@ mod desktop {
                             <span class="theme-choice-name">Custom Glass</span>
                             <span class="theme-choice-note">Your color &amp; font</span>
                         </button>
+                        <button class="theme-choice" data-theme="riot-static" aria-pressed="false">
+                            <span class="theme-preview"><span></span><i></i></span>
+                            <span class="theme-choice-name">Riot Static</span>
+                            <span class="theme-choice-note">Monochrome &amp; distorted</span>
+                        </button>
                     </div>
                     <div class="title" style="margin-bottom:14px">Accent color</div>
                     <div class="palette" role="group" aria-label="Accent color">
+                        <button class="swatch" data-color="#ff3155" aria-label="Signal red"></button>
+                        <button class="swatch" data-color="#f2f2f2" aria-label="Mono white"></button>
                         <button class="swatch" data-color="#ff5500" aria-label="SoundCloud orange"></button>
                         <button class="swatch" data-color="#a78bfa" aria-label="Violet"></button>
                         <button class="swatch" data-color="#38bdf8" aria-label="Sky blue"></button>
@@ -1050,6 +1023,49 @@ mod desktop {
         `;
 
         document.documentElement.appendChild(host);
+        const navigationTransition = root.getElementById('navigation-transition');
+        navigationTransition.style.backgroundImage = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E")`;
+        navigationTransition.addEventListener('animationend', () => {
+            navigationTransition.classList.remove('play');
+        });
+        let lastNavigationTransitionAt = 0;
+        window.__RUSTCLOUD_NAVIGATION_TRANSITION__ = () => {
+            const now = performance.now();
+            if (now - lastNavigationTransitionAt < 500) return;
+            lastNavigationTransitionAt = now;
+            navigationTransition.classList.remove('play');
+            void navigationTransition.offsetWidth;
+            navigationTransition.classList.add('play');
+        };
+        let lastSoundCloudRoute = window.location.href;
+        const transitionToRoute = route => {
+            if (route === lastSoundCloudRoute) return;
+            lastSoundCloudRoute = route;
+            window.__RUSTCLOUD_NAVIGATION_TRANSITION__();
+        };
+        const originalPushState = window.history.pushState;
+        const originalReplaceState = window.history.replaceState;
+        window.history.pushState = function(...args) {
+            const result = originalPushState.apply(this, args);
+            transitionToRoute(window.location.href);
+            return result;
+        };
+        window.history.replaceState = function(...args) {
+            const result = originalReplaceState.apply(this, args);
+            transitionToRoute(window.location.href);
+            return result;
+        };
+        window.addEventListener('popstate', () => transitionToRoute(window.location.href));
+        window.addEventListener('hashchange', () => transitionToRoute(window.location.href));
+        document.addEventListener('click', event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const anchor = event.target instanceof Element && event.target.closest('a[href]');
+            if (!anchor || (anchor.target && anchor.target !== '_self')) return;
+            const destination = new URL(anchor.href, window.location.href);
+            if (destination.origin === window.location.origin) {
+                transitionToRoute(destination.href);
+            }
+        });
         window.__RUSTCLOUD_RENDER_BLOCKED_COUNT__ = () => {
             const display = root.getElementById('blocked-count');
             const count = Number(window.__RUSTCLOUD_BLOCKED_COUNT__) || 0;
@@ -1065,11 +1081,6 @@ mod desktop {
         const playlistItemsElement = root.getElementById('playlist-items');
         const panel = root.getElementById('panel');
         const scrim = root.getElementById('scrim');
-        const titlebarDrag = root.getElementById('window-titlebar-drag');
-        const minimizeButton = root.getElementById('window-minimize');
-        const maximizeButton = root.getElementById('window-maximize');
-        const closeButton = root.getElementById('window-close');
-        const resizeEdges = [...root.querySelectorAll('.resize-edge')];
         const adblock = root.getElementById('adblock');
         const coverGlow = root.getElementById('cover-glow');
         const fullPlaylistShuffle = root.getElementById('full-playlist-shuffle');
@@ -1154,6 +1165,15 @@ mod desktop {
                 --rustcloud-edge:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 23%,#2b3d51);
                 --rustcloud-font:var(--rustcloud-custom-font,"Verdana"),"Segoe UI",sans-serif;
             }
+            :root[data-rustcloud-theme="riot-static"] {
+                --rustcloud-accent:#f2f2f2; --rustcloud-accent-deep:#8a8a8a;
+                --rustcloud-glow:#ffffff70; --rustcloud-glow-soft:#ffffff28;
+                --rustcloud-glow-faint:#ffffff14;
+                --rustcloud-player:#101010f2; --rustcloud-page:#050505;
+                --rustcloud-surface:#111111; --rustcloud-text:#f2f2f2;
+                --rustcloud-muted:#a3a3a3; --rustcloud-edge:#363636;
+                --rustcloud-font:"Bahnschrift SemiCondensed","Arial Narrow","Segoe UI",sans-serif;
+            }
             html[data-rustcloud-theme], body {
                 background-color:var(--rustcloud-page)!important;
                 color:var(--rustcloud-text)!important;
@@ -1184,6 +1204,33 @@ mod desktop {
                     radial-gradient(ellipse at 88% 48%,var(--rustcloud-glow-faint),transparent 39%)!important;
                 background-attachment:fixed!important;
                 font-family:var(--rustcloud-font)!important;
+            }
+            @keyframes rustcloud-static-glitch {
+                0%,91%,93%,100% { text-shadow:none; transform:translateX(0); }
+                91.4% { text-shadow:-2px 0 #fff,2px 0 #777; transform:translateX(1px); }
+                92% { text-shadow:1px 0 #fff,-1px 0 #555; transform:translateX(-1px); }
+            }
+            :root[data-rustcloud-theme="riot-static"] body {
+                background-image:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+                    radial-gradient(ellipse at 10% 12%,#ffffff12,transparent 38%),
+                    radial-gradient(ellipse at 90% 62%,#a0a0a018,transparent 42%)!important;
+                background-size:128px 128px,190% 190%,190% 190%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar {
+                position:relative!important; isolation:isolate;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar img,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar .image__lightOutline span {
+                filter:grayscale(1) contrast(1.25) brightness(.8)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar::after {
+                content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+                background-image:radial-gradient(circle,#fff 0 .45px,transparent .75px);
+                background-size:4px 4px; opacity:.34; mix-blend-mode:screen;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__title {
+                animation:rustcloud-static-glitch 11s steps(1,end) infinite;
             }
             body button, body input, body textarea,
             body .sc-type, body .sc-font,
@@ -1347,6 +1394,32 @@ mod desktop {
                 background-color:#f2f2f2!important;
                 border-color:#ffffff!important;
             }
+            :root[data-rustcloud-theme="riot-static"] body .sc-button,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__control,
+            :root[data-rustcloud-theme="riot-static"] body .volume__button,
+            :root[data-rustcloud-theme="riot-static"] body .playControl,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play,
+            :root[data-rustcloud-theme="riot-static"] body .sc-button-cta {
+                border-radius:4px!important;
+                text-transform:uppercase;
+                letter-spacing:.035em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                border-top:1px solid var(--rustcloud-edge)!important;
+                box-shadow:0 -4px 26px var(--rustcloud-glow-soft)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progress,
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progressBar {
+                background:repeating-linear-gradient(90deg,#f2f2f2 0 5px,#bdbdbd 5px 6px)!important;
+                box-shadow:0 0 7px #ffffff45!important;
+            }
+            @media (prefers-reduced-motion:reduce) {
+                :root[data-rustcloud-theme="riot-static"] body,
+                :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__title {
+                    animation:none;
+                }
+            }
         `;
         const themeNonce = document.querySelector('script[nonce]')?.nonce;
         if (themeNonce) themeStyle.nonce = themeNonce;
@@ -1379,50 +1452,11 @@ mod desktop {
                 window.ipc.postMessage(JSON.stringify(message));
             }
         };
-        const maximizeIcon = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>';
-        const restoreIcon = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5h5.5V7M7 3H1.5v5.5H7V3"/></svg>';
-        window.__RUSTCLOUD_SET_MAXIMIZED__ = maximized => {
-            host.dataset.maximized = String(maximized);
-            maximizeButton.innerHTML = maximized ? restoreIcon : maximizeIcon;
-            maximizeButton.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
-        };
         const toggleSettings = () => {
             setLibraryOpen(false);
             setOpen(!panel.classList.contains('open'));
         };
         window.__RUSTCLOUD_TOGGLE_SETTINGS__ = toggleSettings;
-        resizeEdges.forEach(edge => {
-            edge.addEventListener('pointerdown', event => {
-                if (event.button === 0) {
-                    event.preventDefault();
-                    post({ type: 'windowControl', action: edge.dataset.action });
-                }
-            });
-        });
-        let lastTitlebarDragPost = 0;
-        titlebarDrag.addEventListener('pointerdown', event => {
-            if (event.button === 0) {
-                event.preventDefault();
-                event.stopPropagation();
-                const now = Date.now();
-                if (now - lastTitlebarDragPost >= 100) {
-                    lastTitlebarDragPost = now;
-                    post({ type: 'windowControl', action: 'drag' });
-                }
-            }
-        });
-        titlebarDrag.addEventListener('dblclick', () => {
-            post({ type: 'windowControl', action: 'toggleMaximize' });
-        });
-        minimizeButton.addEventListener('click', () => {
-            post({ type: 'windowControl', action: 'minimize' });
-        });
-        maximizeButton.addEventListener('click', () => {
-            post({ type: 'windowControl', action: 'toggleMaximize' });
-        });
-        closeButton.addEventListener('click', () => {
-            post({ type: 'windowControl', action: 'close' });
-        });
         let lastPresenceIdentity = '';
         let lastPresenceUpdateAt = 0;
         let presenceUpdateTimer = 0;
@@ -1554,7 +1588,8 @@ mod desktop {
             'forest-glow': { accent: '#69d6a8' },
             'rose-quartz': { accent: '#ff82b7' },
             'ocean-breeze': { accent: '#67dce5' },
-            'custom-glass': { accent: null }
+            'custom-glass': { accent: null },
+            'riot-static': { accent: '#f2f2f2' }
         };
         const applyTheme = (name, updateAccent) => {
             if (!Object.prototype.hasOwnProperty.call(themes, name)) name = 'midnight-glass';
@@ -2398,106 +2433,6 @@ mod desktop {
 })();
 "##;
 
-    const TITLEBAR_HTML: &str = r#"<!doctype html>
-<meta charset="utf-8">
-<style>
-    :root {
-        color-scheme: dark; --accent:#78caff; --bar:#17171bf5; --edge:#ffffff18;
-        font-family:"Segoe UI",system-ui,sans-serif;
-    }
-    * { box-sizing:border-box; }
-    html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-    #window-titlebar {
-        position:relative; display:flex; align-items:stretch; width:100%; height:34px;
-        color:#f5f5f7; background:var(--bar); border-bottom:1px solid var(--edge);
-        user-select:none;
-    }
-    #window-titlebar-drag { flex:1; min-width:0; cursor:default; touch-action:none; }
-    #window-titlebar-controls { position:relative; z-index:2; display:flex; }
-    .window-control {
-        display:grid; place-items:center; width:46px; height:33px; padding:0;
-        border:0; color:inherit; background:transparent; cursor:pointer;
-    }
-    .window-control:hover { background:#ffffff1a; }
-    .window-control:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
-    .window-control svg {
-        width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1.2;
-    }
-    #window-close:hover { background:#e81123; }
-    #window-titlebar[data-theme="midnight-glass"] { --bar:#111827f5; --edge:#2b3d51; }
-    #window-titlebar[data-theme="neon-pulse"] { --bar:#170f24f5; --edge:#483054; }
-    #window-titlebar[data-theme="warm-vinyl"] { --bar:#211710f5; --edge:#4d3728; }
-    #window-titlebar[data-theme="forest-glow"] { --bar:#111e1af5; --edge:#2b4638; }
-    #window-titlebar[data-theme="rose-quartz"] { --bar:#1d111bf5; --edge:#493044; }
-    #window-titlebar[data-theme="ocean-breeze"] { --bar:#0e1a24f5; --edge:#294858; }
-    #window-titlebar[data-theme="custom-glass"] {
-        --bar:color-mix(in srgb,var(--accent) 8%,#111827f5);
-        --edge:color-mix(in srgb,var(--accent) 24%,transparent);
-    }
-</style>
-<div id="window-titlebar" data-theme="default">
-    <div id="window-titlebar-drag" aria-label="Drag window"></div>
-    <div id="window-titlebar-controls">
-        <button class="window-control" id="window-minimize" aria-label="Minimize">
-            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8"/></svg>
-        </button>
-        <button class="window-control" id="window-maximize" aria-label="Maximize">
-            <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>
-        </button>
-        <button class="window-control" id="window-close" aria-label="Close">
-            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1.5 1.5 7 7m0-7-7 7"/></svg>
-        </button>
-    </div>
-</div>
-<script>
-    (() => {
-        const titlebar = document.getElementById('window-titlebar');
-        const maximizeButton = document.getElementById('window-maximize');
-        const maximizeIcon = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>';
-        const restoreIcon = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5h5.5V7M7 3H1.5v5.5H7V3"/></svg>';
-        const post = action => {
-            if (window.ipc && typeof window.ipc.postMessage === 'function') {
-                window.ipc.postMessage(JSON.stringify({ type:'windowControl', action }));
-            }
-        };
-        window.__RUSTCLOUD_SET_MAXIMIZED__ = maximized => {
-            titlebar.dataset.maximized = String(maximized);
-            maximizeButton.innerHTML = maximized ? restoreIcon : maximizeIcon;
-            maximizeButton.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
-        };
-        window.__RUSTCLOUD_SET_APPEARANCE__ = (theme, accent) => {
-            titlebar.dataset.theme = theme;
-            titlebar.style.setProperty('--accent', accent);
-        };
-        const appearance = window.__RUSTCLOUD_TITLEBAR_APPEARANCE__;
-        if (appearance) window.__RUSTCLOUD_SET_APPEARANCE__(appearance[0], appearance[1]);
-        document.querySelectorAll('.window-control').forEach(button => {
-            button.addEventListener('click', () => post({
-                'window-minimize':'minimize',
-                'window-maximize':'toggleMaximize',
-                'window-close':'close'
-            }[button.id]));
-        });
-        const drag = document.getElementById('window-titlebar-drag');
-        let lastDragPost = 0;
-        const startDrag = event => {
-            if (event.button === 0) {
-                event.preventDefault();
-                event.stopPropagation();
-                const now = Date.now();
-                if (now - lastDragPost >= 100) {
-                    lastDragPost = now;
-                    post('drag');
-                }
-            }
-        };
-        drag.addEventListener('pointerdown', startDrag);
-        drag.addEventListener('mousedown', startDrag);
-        drag.addEventListener('dblclick', () => post('toggleMaximize'));
-    })();
-</script>
-"#;
-
     const DEMO_HTML: &str = r#"<!doctype html>
 <meta charset="utf-8">
 <title>RustCloud blocker check</title>
@@ -2511,23 +2446,11 @@ The requests are answered locally; they are not sent to those hosts.</p>
 <audio controls autoplay src="https://delivery-cdn-cf.adswizz.com/soundcloud_newEnco/ad_test.mp3"></audio>
 "#;
 
-    fn titlebar_bounds(window: &Window) -> Rect {
-        let size = window.inner_size().to_logical::<u32>(window.scale_factor());
-        Rect {
-            position: LogicalPosition::new(0, 0).into(),
-            size: LogicalSize::new(size.width, TITLEBAR_HEIGHT).into(),
-        }
-    }
-
     fn page_bounds(window: &Window) -> Rect {
         let size = window.inner_size().to_logical::<u32>(window.scale_factor());
         Rect {
-            position: LogicalPosition::new(0, TITLEBAR_HEIGHT).into(),
-            size: LogicalSize::new(
-                size.width,
-                size.height.saturating_sub(TITLEBAR_HEIGHT).max(1),
-            )
-            .into(),
+            position: LogicalPosition::new(0, 0).into(),
+            size: LogicalSize::new(size.width, size.height).into(),
         }
     }
 
@@ -2587,22 +2510,18 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     enum UserEvent {
         RequestBlocked(usize),
-        WindowControl(WindowAction),
-        TitlebarAppearance { theme: String, accent: String },
         ToggleSettings,
     }
 
     struct App {
         window: Option<Window>,
         webview: Option<WebView>,
-        titlebar_webview: Option<WebView>,
         block_test: bool,
         event_proxy: EventLoopProxy<UserEvent>,
         filter_engine: Arc<RwLock<Engine>>,
         settings: Arc<Mutex<AppSettings>>,
         blocking_enabled: Arc<AtomicBool>,
         presence_sender: Sender<PresenceCommand>,
-        maximized: bool,
     }
 
     fn app_icon() -> Icon {
@@ -2623,7 +2542,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let window = match event_loop.create_window(
                 Window::default_attributes()
                     .with_title("RustCloud")
-                    .with_decorations(false)
+                    .with_decorations(true)
                     .with_resizable(true)
                     .with_inner_size(LogicalSize::new(1200.0, 800.0))
                     .with_window_icon(Some(app_icon())),
@@ -2652,18 +2571,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     return;
                 }
             };
-            let titlebar_initialization_script = match titlebar_initialization_script(&settings) {
-                Ok(script) => script,
-                Err(error) => {
-                    eprintln!("Could not prepare the RustCloud title bar: {error}");
-                    event_loop.exit();
-                    return;
-                }
-            };
             let shared_settings = Arc::clone(&self.settings);
             let blocking_enabled = Arc::clone(&self.blocking_enabled);
             let presence_sender = self.presence_sender.clone();
-            let event_proxy = self.event_proxy.clone();
             let webview = match WebViewBuilder::new()
                 .with_initialization_script(initialization_script)
                 .with_ipc_handler(move |request| {
@@ -2672,7 +2582,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         &shared_settings,
                         &blocking_enabled,
                         &presence_sender,
-                        &event_proxy,
                     );
                 })
                 .with_url("about:blank")
@@ -2712,43 +2621,11 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return;
             }
 
-            let titlebar_settings = Arc::clone(&self.settings);
-            let titlebar_blocking_enabled = Arc::clone(&self.blocking_enabled);
-            let titlebar_presence_sender = self.presence_sender.clone();
-            let titlebar_event_proxy = self.event_proxy.clone();
-            let titlebar_webview = match WebViewBuilder::new()
-                .with_initialization_script(titlebar_initialization_script)
-                .with_ipc_handler(move |request| {
-                    handle_settings_message(
-                        request.body(),
-                        &titlebar_settings,
-                        &titlebar_blocking_enabled,
-                        &titlebar_presence_sender,
-                        &titlebar_event_proxy,
-                    );
-                })
-                .with_html(TITLEBAR_HTML)
-                .with_bounds(titlebar_bounds(&window))
-                .build_as_child(&window)
-            {
-                Ok(webview) => webview,
-                Err(error) => {
-                    eprintln!("Could not create the RustCloud title bar: {error}");
-                    event_loop.exit();
-                    return;
-                }
-            };
-            if let Err(error) =
-                install_settings_shortcut(&titlebar_webview, self.event_proxy.clone())
-            {
-                eprintln!("Could not install the RustCloud F1 shortcut for the title bar: {error}");
-            }
             self.window = Some(window);
             self.webview = Some(webview);
-            self.titlebar_webview = Some(titlebar_webview);
         }
 
-        fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
             match event {
                 UserEvent::RequestBlocked(count) => {
                     if let Some(webview) = &self.webview {
@@ -2762,28 +2639,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         }
                     }
                 }
-                UserEvent::TitlebarAppearance { theme, accent } => {
-                    if let Some(webview) = &self.titlebar_webview {
-                        match serde_json::to_string(&[theme, accent]) {
-                            Ok(appearance) => {
-                                let script = format!(
-                                    "if (typeof window.__RUSTCLOUD_SET_APPEARANCE__ === 'function') \
-                                    window.__RUSTCLOUD_SET_APPEARANCE__({appearance}[0],{appearance}[1]);"
-                                );
-                                if let Err(error) = webview.evaluate_script(&script) {
-                                    eprintln!(
-                                        "Could not update the RustCloud title-bar theme: {error}"
-                                    );
-                                }
-                            }
-                            Err(error) => {
-                                eprintln!(
-                                    "Could not serialize the RustCloud title-bar theme: {error}"
-                                );
-                            }
-                        }
-                    }
-                }
                 UserEvent::ToggleSettings => {
                     if let Some(webview) = &self.webview {
                         let script =
@@ -2794,50 +2649,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         }
                     }
                 }
-                UserEvent::WindowControl(action) => match action {
-                    WindowAction::Minimize => {
-                        if let Some(window) = &self.window {
-                            window.set_minimized(true);
-                        }
-                    }
-                    WindowAction::ToggleMaximize => {
-                        if let Some(window) = &self.window {
-                            window.set_maximized(!window.is_maximized());
-                        }
-                    }
-                    WindowAction::Close => event_loop.exit(),
-                    WindowAction::Drag => {
-                        if let Some(window) = &self.window {
-                            if let Err(error) = window.drag_window() {
-                                eprintln!("Could not move the RustCloud window: {error}");
-                            }
-                        }
-                    }
-                    WindowAction::ResizeNorth => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::North)
-                    }
-                    WindowAction::ResizeNorthEast => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::NorthEast)
-                    }
-                    WindowAction::ResizeEast => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::East)
-                    }
-                    WindowAction::ResizeSouthEast => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::SouthEast)
-                    }
-                    WindowAction::ResizeSouth => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::South)
-                    }
-                    WindowAction::ResizeSouthWest => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::SouthWest)
-                    }
-                    WindowAction::ResizeWest => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::West)
-                    }
-                    WindowAction::ResizeNorthWest => {
-                        start_window_resize(self.window.as_ref(), ResizeDirection::NorthWest)
-                    }
-                },
             }
         }
 
@@ -2856,51 +2667,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
                                 eprintln!("Could not resize the SoundCloud page viewport: {error}");
                             }
                         }
-                        if let Some(webview) = &self.titlebar_webview {
-                            if let Err(error) = webview.set_bounds(titlebar_bounds(window)) {
-                                eprintln!("Could not resize the RustCloud title bar: {error}");
-                            }
-                        }
-                    }
-                    let maximized = self
-                        .window
-                        .as_ref()
-                        .is_some_and(|window| window.is_maximized());
-                    if maximized != self.maximized {
-                        self.maximized = maximized;
-                        if let Some(webview) = &self.webview {
-                            let script = format!(
-                                "if (typeof window.__RUSTCLOUD_SET_MAXIMIZED__ === 'function') \
-                                window.__RUSTCLOUD_SET_MAXIMIZED__({maximized});"
-                            );
-                            if let Err(error) = webview.evaluate_script(&script) {
-                                eprintln!(
-                                    "Could not update the title-bar maximize button: {error}"
-                                );
-                            }
-                        }
-                        if let Some(webview) = &self.titlebar_webview {
-                            let script = format!(
-                                "if (typeof window.__RUSTCLOUD_SET_MAXIMIZED__ === 'function') \
-                                window.__RUSTCLOUD_SET_MAXIMIZED__({maximized});"
-                            );
-                            if let Err(error) = webview.evaluate_script(&script) {
-                                eprintln!(
-                                    "Could not update the title-bar maximize button: {error}"
-                                );
-                            }
-                        }
                     }
                 }
                 _ => {}
-            }
-        }
-    }
-
-    fn start_window_resize(window: Option<&Window>, direction: ResizeDirection) {
-        if let Some(window) = window {
-            if let Err(error) = window.drag_resize_window(direction) {
-                eprintln!("Could not resize the RustCloud window: {error}");
             }
         }
     }
@@ -3080,6 +2849,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 | "rose-quartz"
                 | "ocean-breeze"
                 | "custom-glass"
+                | "riot-static"
         )
     }
 
@@ -3091,19 +2861,11 @@ The requests are answered locally; they are not sent to those hosts.</p>
         ))
     }
 
-    fn titlebar_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
-        Ok(format!(
-            "window.__RUSTCLOUD_TITLEBAR_APPEARANCE__={};",
-            serde_json::to_string(&[&settings.theme, &settings.accent_color])?
-        ))
-    }
-
     fn handle_settings_message(
         raw_message: &str,
         settings: &Mutex<AppSettings>,
         blocking_enabled: &AtomicBool,
         presence_sender: &Sender<PresenceCommand>,
-        event_proxy: &EventLoopProxy<UserEvent>,
     ) {
         let message = match serde_json::from_str::<SettingsMessage>(raw_message) {
             Ok(message) => message,
@@ -3112,12 +2874,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return;
             }
         };
-        if let SettingsMessage::WindowControl { action } = &message {
-            if let Err(error) = event_proxy.send_event(UserEvent::WindowControl(*action)) {
-                eprintln!("Could not send RustCloud window command: {error}");
-            }
-            return;
-        }
         if let SettingsMessage::TrackUpdate { track } = &message {
             if track.title.len() > 1024
                 || track.author.len() > 1024
@@ -3141,7 +2897,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return;
             }
         };
-        let mut titlebar_appearance = None;
         match message {
             SettingsMessage::AdBlock { enabled } => {
                 settings.ad_block_enabled = enabled;
@@ -3157,7 +2912,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     return;
                 }
                 settings.accent_color = color;
-                titlebar_appearance = Some((settings.theme.clone(), settings.accent_color.clone()));
             }
             SettingsMessage::Theme { name } => {
                 if !is_valid_theme(&name) {
@@ -3165,7 +2919,6 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     return;
                 }
                 settings.theme = name;
-                titlebar_appearance = Some((settings.theme.clone(), settings.accent_color.clone()));
             }
             SettingsMessage::CoverGlow { enabled } => {
                 settings.cover_glow_enabled = enabled;
@@ -3180,17 +2933,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             }
             SettingsMessage::TrackUpdate { .. } => unreachable!(),
-            SettingsMessage::WindowControl { .. } => unreachable!(),
         }
         save_settings(&settings);
-        drop(settings);
-        if let Some((theme, accent)) = titlebar_appearance {
-            if let Err(error) =
-                event_proxy.send_event(UserEvent::TitlebarAppearance { theme, accent })
-            {
-                eprintln!("Could not send the RustCloud title-bar theme update: {error}");
-            }
-        }
     }
 
     fn filter_list_cache_path() -> Option<PathBuf> {
@@ -3343,14 +3087,12 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let mut app = App {
             window: None,
             webview: None,
-            titlebar_webview: None,
             block_test: std::env::args().any(|arg| arg == "--block-test"),
             event_proxy,
             filter_engine,
             settings,
             blocking_enabled,
             presence_sender,
-            maximized: false,
         };
         event_loop.run_app(&mut app)?;
         Ok(())
@@ -3358,7 +3100,13 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     #[cfg(test)]
     mod tests {
-        use super::{parse_time_millis, presence_timestamps_at, PlaybackTrack};
+        use super::{is_valid_theme, parse_time_millis, presence_timestamps_at, PlaybackTrack};
+
+        #[test]
+        fn accepts_the_riot_static_theme() {
+            assert!(is_valid_theme("riot-static"));
+            assert!(!is_valid_theme("unknown-theme"));
+        }
 
         #[test]
         fn parses_elapsed_and_remaining_track_times() {
