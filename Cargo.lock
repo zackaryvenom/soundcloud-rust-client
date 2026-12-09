@@ -2297,23 +2297,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustcloud"
-version = "0.1.5"
-dependencies = [
- "adblock",
- "discord-rich-presence",
- "image",
- "serde",
- "serde_json",
- "ureq",
- "webview2-com",
- "windows",
- "winit",
- "winres",
- "wry",
-]
-
-[[package]]
 name = "rustix"
 version = "0.38.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3908,6 +3891,23 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "synstructure",
+]
+
+[[package]]
+name = "zcloud"
+version = "0.1.16"
+dependencies = [
+ "adblock",
+ "discord-rich-presence",
+ "image",
+ "serde",
+ "serde_json",
+ "ureq",
+ "webview2-com",
+ "windows",
+ "winit",
+ "winres",
+ "wry",
 ]
 
 [[package]]

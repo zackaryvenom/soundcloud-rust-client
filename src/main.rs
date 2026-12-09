@@ -19,7 +19,6 @@ mod desktop {
         activity::{self, ActivityType, Assets, Timestamps},
         DiscordIpc, DiscordIpcClient,
     };
-    use rustcloud::{build_filter_engine, should_block};
     use webview2_com::{
         AcceleratorKeyPressedEventHandler, CoTaskMemPWSTR,
         Microsoft::Web::WebView2::Win32::{
@@ -49,6 +48,7 @@ mod desktop {
         window::{Icon, Window, WindowId},
     };
     use wry::{Rect, WebView, WebViewBuilder, WebViewExtWindows};
+    use zcloud::{build_filter_engine, should_block};
 
     const SOUNDCLOUD_URL: &str = "https://soundcloud.com/";
     const DISCORD_APPLICATION_ID: &str = "1090770350251458592";
@@ -377,7 +377,7 @@ mod desktop {
             }
         }
     } catch (error) {
-        console.warn('[RustCloud] Could not restore theme preferences:', error);
+        console.warn('[zCloud] Could not restore theme preferences:', error);
     }
     settings.theme = 'riot-static';
     const saveUiPreferences = () => {
@@ -387,7 +387,7 @@ mod desktop {
                 accent_color: settings.accent_color
             }));
         } catch (error) {
-            console.warn('[RustCloud] Could not save theme preferences:', error);
+            console.warn('[zCloud] Could not save theme preferences:', error);
         }
     };
 
@@ -400,7 +400,7 @@ mod desktop {
         if (typeof window.__RUSTCLOUD_SHUFFLE_NOTIFY__ === 'function') {
             window.__RUSTCLOUD_SHUFFLE_NOTIFY__(message);
         } else {
-            console.info(`[RustCloud] ${message}`);
+            console.info(`[zCloud] ${message}`);
         }
     };
 
@@ -411,7 +411,7 @@ mod desktop {
             try {
                 window[key].push([[], {}, candidate => { runtime = candidate; }]);
             } catch (error) {
-                console.warn('[RustCloud] Could not inspect SoundCloud modules:', error);
+                console.warn('[zCloud] Could not inspect SoundCloud modules:', error);
             }
             if (runtime && runtime.c) return runtime;
         }
@@ -425,7 +425,7 @@ mod desktop {
                     [moduleId]: (_module, _exports, require) => { runtime = require; }
                 }, [[moduleId]]]);
             } catch (error) {
-                console.warn('[RustCloud] Could not inspect SoundCloud modules:', error);
+                console.warn('[zCloud] Could not inspect SoundCloud modules:', error);
             }
             if (runtime && runtime.c) return runtime;
         }
@@ -542,7 +542,7 @@ mod desktop {
                 const loadedQueue = controller.getQueue();
                 showShuffleStatus(`Loaded ${loadedQueue ? loadedQueue.length : 'all'} tracks. Shuffling now.`);
             } catch (error) {
-                console.warn('[RustCloud] Full-playlist shuffle could not load every track:', error);
+                console.warn('[zCloud] Full-playlist shuffle could not load every track:', error);
                 showShuffleStatus('Could not load every track; shuffling the tracks currently loaded.');
             } finally {
                 shuffleLoading = false;
@@ -724,7 +724,7 @@ mod desktop {
                 .station-brand { display:flex; align-items:baseline; gap:10px; min-width:0; }
                 .station-brand-name {
                     color:var(--station-ink); font:900 29px/.9 var(--station-font);
-                    letter-spacing:-.055em; text-transform:uppercase; white-space:nowrap;
+                    letter-spacing:-.055em; text-transform:none; white-space:nowrap;
                 }
                 .station-brand-mark { color:var(--station-accent); }
                 .station-brand-note {
@@ -741,7 +741,7 @@ mod desktop {
                 }
                 #station-search-form {
                     display:flex; align-items:center; justify-self:center;
-                    width:min(100%,360px); height:36px;
+                    width:min(100%,240px); height:36px;
                     border:1px solid #66675f; background:#0f100e;
                 }
                 :host([data-theme="riot-static"]) #station-search-form { display:flex; }
@@ -765,7 +765,7 @@ mod desktop {
                 #station-center-header {
                     display:none; position:fixed; top:82px; right:276px; left:220px;
                     z-index:0;
-                    grid-template-columns:minmax(0,1fr) minmax(220px,360px) minmax(0,1fr);
+                    grid-template-columns:minmax(0,1fr) minmax(180px,240px) auto;
                     align-items:center; gap:18px; height:82px; padding:15px 28px;
                     color:var(--station-ink); background:#171816;
                     border-bottom:3px double var(--station-line); pointer-events:auto;
@@ -780,8 +780,8 @@ mod desktop {
                 }
                 .station-center-title {
                     margin:0; color:var(--station-ink);
-                    font:900 34px/.9 var(--station-font); letter-spacing:-.06em;
-                    text-transform:uppercase;
+                    font:900 clamp(34px,3.2vw,40px)/.9 var(--station-font); letter-spacing:-.06em;
+                    text-transform:uppercase; white-space:nowrap;
                 }
                 .station-center-title span { color:var(--station-accent); }
                 .station-issue-stamp {
@@ -952,7 +952,7 @@ mod desktop {
                     :host([data-theme="riot-static"]) #library-panel.open { width:195px; }
                     :host([data-theme="riot-static"]) #station-center-header {
                         right:220px; left:195px; padding-inline:18px;
-                        grid-template-columns:minmax(0,1fr) minmax(190px,320px) minmax(0,1fr);
+                        grid-template-columns:minmax(0,1fr) minmax(170px,220px) auto;
                     }
                     :host([data-theme="riot-static"]) #station-masthead {
                         grid-template-columns:minmax(220px,1fr) auto minmax(170px,1fr);
@@ -962,7 +962,7 @@ mod desktop {
                 @media (max-width:900px) {
                     :host([data-theme="riot-static"]) #station-onair { display:none; }
                     :host([data-theme="riot-static"]) #station-center-header {
-                        right:0; grid-template-columns:minmax(0,1fr) minmax(220px,340px) minmax(0,1fr);
+                        right:0; grid-template-columns:minmax(0,1fr) minmax(170px,220px) auto;
                     }
                     :host([data-theme="riot-static"]) .station-center-title { font-size:29px; }
                     :host([data-theme="riot-static"]) #station-masthead {
@@ -1090,7 +1090,7 @@ mod desktop {
             </style>
             <header id="station-masthead">
                 <div class="station-brand">
-                    <div class="station-brand-name">Rust<span class="station-brand-mark">/</span>Cloud</div>
+                    <div class="station-brand-name">z <span class="station-brand-mark">/</span> Cloud</div>
                     <div class="station-brand-note">Independent signal<br>Sound archive · 07</div>
                 </div>
                 <div class="station-frequency"><strong>Transmission 89.4</strong>Underground rotation · Vol. 07</div>
@@ -1160,12 +1160,12 @@ mod desktop {
             </aside>
             <div id="scrim"></div>
             <div id="navigation-transition" aria-hidden="true"></div>
-            <aside id="panel" role="dialog" aria-modal="true" aria-label="RustCloud settings">
+            <aside id="panel" role="dialog" aria-modal="true" aria-label="zCloud settings">
                 <div class="topline">
                     <div><p class="eyebrow">Personalize</p><h1>Settings</h1></div>
                     <button id="close" aria-label="Close settings">×</button>
                 </div>
-                <p class="intro">Make RustCloud feel like yours. Your choices are saved on this device.</p>
+                <p class="intro">Make zCloud feel like yours. Your choices are saved on this device.</p>
                 <p class="section-label">Protection</p>
                 <div class="card row">
                     <div>
@@ -1686,6 +1686,776 @@ mod desktop {
             :root[data-rustcloud-theme] body .userStream__item:hover {
                 box-shadow:none!important;
             }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .lazyLoadingList__list {
+                counter-reset:rustcloud-editorial-section;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item {
+                counter-increment:rustcloud-editorial-section;
+                width:100%!important;
+                margin:0 0 28px!important;
+                padding-top:14px!important;
+                border-top:1px solid var(--rustcloud-text)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .mixedSelectionModule__title {
+                margin:0 0 12px!important;
+                padding-bottom:9px!important;
+                border-bottom:1px dashed var(--rustcloud-edge)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .mixedSelectionModule__titleText {
+                font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                font-size:clamp(17px,1.7vw,25px)!important;
+                font-weight:900!important;
+                letter-spacing:-.04em!important;
+                text-transform:uppercase!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .mixedSelectionModule__titleText::before {
+                margin-right:8px;
+                color:var(--rustcloud-accent);
+                content:counter(rustcloud-editorial-section,decimal-leading-zero) " /";
+                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.14em;
+                vertical-align:middle;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child {
+                container-type:inline-size;
+                container-name:rustcloud-cover;
+                padding-top:18px!important;
+                border-top:1px solid var(--rustcloud-text)!important;
+                background:linear-gradient(110deg,#ffffff08,transparent 54%);
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanel {
+                align-items:stretch!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child {
+                flex:0 0 38%!important;
+                width:38%!important;
+                padding:8px!important;
+                border:1px solid var(--rustcloud-text)!important;
+                background:linear-gradient(145deg,#ffffff0d,#00000024)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) {
+                flex:0 0 14%!important;
+                width:14%!important;
+                align-self:end!important;
+                padding-bottom:8px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile {
+                display:flex!important;
+                width:100%!important;
+                flex-direction:column!important;
+                align-items:stretch!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork {
+                position:relative!important;
+                overflow:hidden!important;
+                width:100%!important;
+                height:auto!important;
+                padding:0!important;
+                aspect-ratio:1!important;
+                min-height:0!important;
+                flex:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artworkLink,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__image {
+                position:absolute!important;
+                inset:0!important;
+                width:100%!important;
+                height:100%!important;
+                object-fit:cover!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__description {
+                width:100%!important;
+                min-width:0!important;
+                padding-top:10px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__heading {
+                overflow:visible!important;
+                color:var(--rustcloud-text)!important;
+                font-size:clamp(19px,2vw,30px)!important;
+                font-weight:900!important;
+                line-height:1!important;
+                text-overflow:initial!important;
+                white-space:normal!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList {
+                counter-reset:rustcloud-cut;
+                margin-top:10px!important;
+                border-top:1px solid var(--rustcloud-text)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList__item {
+                counter-increment:rustcloud-cut;
+                min-height:52px!important;
+                padding-left:34px!important;
+                border-bottom:1px dashed var(--rustcloud-edge)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList__item::before {
+                position:absolute;
+                top:50%;
+                left:8px;
+                z-index:1;
+                color:var(--rustcloud-accent);
+                content:counter(rustcloud-cut,decimal-leading-zero);
+                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                transform:translateY(-50%);
+            }
+            @container rustcloud-cover (max-width:500px) {
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanelSlide:first-child {
+                    flex-basis:70%!important;
+                    width:70%!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanelSlide:not(:first-child) {
+                    flex-basis:50%!important;
+                    width:50%!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanelSlide:first-child .playableTile__artwork {
+                    width:min(100%,125px)!important;
+                    height:125px!important;
+                    align-self:flex-start!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanelSlide:first-child .playableTile__heading {
+                    font-size:18px!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanelSlide:first-child .playableTile__description {
+                    padding-top:6px!important;
+                }
+            }
+            @container rustcloud-cover (min-width:501px) {
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .mixedSelectionGallery,
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__slider,
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPeekContainer,
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .tileGallery__sliderPanel {
+                    height:auto!important;
+                    max-height:none!important;
+                }
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
+            .l-sidebar-right {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
+            .l-main {
+                width:100%!important;
+                margin-right:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
+            #content {
+                margin-top:-46px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
+            .l-content,
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
+            .modular-home-mixed-selection {
+                width:100%!important;
+                max-width:1100px!important;
+                margin-right:auto!important;
+                margin-left:auto!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child {
+                padding-top:0!important;
+                margin-bottom:16px!important;
+                border-top:0!important;
+                background:transparent!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .mixedSelectionModule__title {
+                margin:0 0 10px!important;
+                padding:0 0 8px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .mixedSelectionModule__titleText {
+                font-size:0!important;
+                letter-spacing:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .mixedSelectionModule__titleText::before {
+                margin:0 12px 0 0;
+                color:var(--rustcloud-muted);
+                content:"COVER STORY";
+                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.18em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .mixedSelectionModule__titleText::after {
+                color:var(--rustcloud-accent);
+                content:"01 / LEAD TRANSMISSION";
+                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.14em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .mixedSelectionGallery,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__slider,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPeekContainer {
+                width:100%!important;
+                height:auto!important;
+                max-height:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__slider {
+                overflow:hidden!important;
+                padding:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanel {
+                display:flex!important;
+                width:100%!important;
+                height:auto!important;
+                max-height:none!important;
+                align-items:stretch!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:empty {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) {
+                position:relative!important;
+                display:block!important;
+                flex:0 0 100%!important;
+                width:100%!important;
+                min-width:0!important;
+                height:auto!important;
+                padding:0!important;
+                border:1px solid var(--rustcloud-muted)!important;
+                outline:1px dashed var(--rustcloud-edge);
+                outline-offset:3px;
+                background:var(--rustcloud-page)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile {
+                position:relative!important;
+                display:grid!important;
+                width:100%!important;
+                min-height:335px!important;
+                margin:0!important;
+                grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr)!important;
+                align-items:stretch!important;
+                background:linear-gradient(110deg,#ffffff08,transparent 60%)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork {
+                position:relative!important;
+                grid-row:1!important;
+                grid-column:1!important;
+                overflow:hidden!important;
+                width:100%!important;
+                height:auto!important;
+                min-height:335px!important;
+                padding:0!important;
+                border-right:1px solid var(--rustcloud-muted)!important;
+                flex:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artworkLink,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__image,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artworkLink,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image {
+                position:absolute!important;
+                inset:0!important;
+                width:100%!important;
+                height:100%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__image .image,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image .image {
+                filter:grayscale(.88) contrast(1.2) brightness(.92)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__image::after,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image::after {
+                position:absolute;
+                inset:0;
+                z-index:1;
+                content:"";
+                background:repeating-radial-gradient(
+                    circle at 40% 42%,#e8e5dc 0 1px,transparent 1px 5px
+                );
+                mix-blend-mode:screen;
+                opacity:.18;
+                pointer-events:none;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::before,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::after,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::before,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::after {
+                position:absolute;
+                z-index:3;
+                color:var(--rustcloud-accent);
+                background:#10110fe8;
+                font:800 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.15em;
+                pointer-events:none;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::before,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::before {
+                top:14px;
+                left:14px;
+                padding:6px 8px;
+                border:1px solid var(--rustcloud-accent);
+                content:"ARCHIVE COPY · 07";
+                transform:rotate(-3deg);
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::after,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::after {
+                right:14px;
+                bottom:13px;
+                color:var(--rustcloud-text);
+                background:transparent;
+                content:"R/C—07   •   001";
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__description,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description {
+                display:flex!important;
+                grid-row:1!important;
+                grid-column:2!important;
+                min-width:0!important;
+                flex-direction:column!important;
+                justify-content:center!important;
+                margin:0!important;
+                padding:24px clamp(18px,3vw,35px)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__description::before,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description::before {
+                margin-bottom:21px;
+                padding-bottom:10px;
+                border-bottom:1px dashed var(--rustcloud-edge);
+                color:var(--rustcloud-accent);
+                content:"SIGNAL REPORT  /  RIOT STATIC · 2026";
+                font:800 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.16em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__heading,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__heading {
+                display:block!important;
+                overflow:visible!important;
+                color:var(--rustcloud-text)!important;
+                font:900 clamp(31px,3.8vw,55px)/.9 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                letter-spacing:-.065em!important;
+                text-overflow:initial!important;
+                text-transform:uppercase!important;
+                white-space:normal!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__heading::before,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__heading::before {
+                display:block;
+                margin:0 0 10px;
+                color:var(--rustcloud-muted);
+                content:"NOW IN ROTATION · FEATURED PLAYLIST";
+                font:800 10px/1.2 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.18em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__usernameHeadingContainer,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__usernameHeadingContainer {
+                margin-top:8px!important;
+                color:var(--rustcloud-muted)!important;
+                font:700 13px/1.4 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                letter-spacing:.04em!important;
+                text-transform:uppercase!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__description::after,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description::after {
+                max-width:390px;
+                margin:15px 0 19px;
+                color:var(--rustcloud-muted);
+                content:"A featured selection from your SoundCloud Discover feed.";
+                font:12px/1.55 var(--rustcloud-font);
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton {
+                z-index:4!important;
+                opacity:1!important;
+                visibility:visible!important;
+                right:auto!important;
+                bottom:22px!important;
+                left:calc(100% + 24px)!important;
+                width:auto!important;
+                height:auto!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton .sc-button-play,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton .sc-button-play {
+                display:inline-flex!important;
+                width:auto!important;
+                height:36px!important;
+                align-items:center!important;
+                gap:8px!important;
+                padding:0 13px!important;
+                border:1px solid var(--rustcloud-accent)!important;
+                border-radius:0!important;
+                color:#111!important;
+                background:var(--rustcloud-accent)!important;
+                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                letter-spacing:.1em!important;
+                text-transform:uppercase!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton .sc-button-play::after,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:first-child
+            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton .sc-button-play::after {
+                content:"TUNE IN";
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2) {
+                margin-bottom:16px!important;
+                padding-top:0!important;
+                border-top:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .mixedSelectionModule__title {
+                margin:0 0 10px!important;
+                padding:0 0 8px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .mixedSelectionModule__titleText {
+                font-size:0!important;
+                letter-spacing:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .mixedSelectionModule__titleText::before {
+                margin:0 12px 0 0;
+                color:var(--rustcloud-muted);
+                content:"THE CUT LIST";
+                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.18em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .mixedSelectionModule__titleText::after {
+                color:var(--rustcloud-accent);
+                content:"02—05 / FROM THE WIRE";
+                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.14em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .mixedSelectionGallery {
+                width:100%!important;
+                height:auto!important;
+                margin-top:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__slider,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPeekContainer {
+                width:100%!important;
+                height:auto!important;
+                max-height:none!important;
+                overflow:visible!important;
+                padding:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPanel {
+                display:grid!important;
+                width:100%!important;
+                height:auto!important;
+                max-height:none!important;
+                grid-template-columns:repeat(2,minmax(0,1fr))!important;
+                gap:0 22px!important;
+                align-items:stretch!important;
+                transform:none!important;
+                counter-reset:rustcloud-editorial-cut;
+                border-top:1px solid var(--rustcloud-edge);
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPanelSlide:empty {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPanelSlide {
+                position:relative!important;
+                display:block!important;
+                width:auto!important;
+                min-width:0!important;
+                padding:10px 0 10px 34px!important;
+                border-bottom:1px dashed var(--rustcloud-edge)!important;
+                counter-increment:rustcloud-editorial-cut;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPanelSlide::before {
+                position:absolute;
+                top:50%;
+                left:0;
+                color:var(--rustcloud-accent);
+                content:counter(rustcloud-editorial-cut,decimal-leading-zero);
+                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                transform:translateY(-50%);
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile {
+                display:grid!important;
+                width:100%!important;
+                min-width:0!important;
+                margin:0!important;
+                grid-template-columns:38px minmax(0,1fr)!important;
+                align-items:center!important;
+                gap:9px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__artwork {
+                position:relative!important;
+                grid-row:1!important;
+                grid-column:1!important;
+                width:38px!important;
+                height:38px!important;
+                min-height:38px!important;
+                padding:0!important;
+                overflow:hidden!important;
+                border:1px solid var(--rustcloud-muted)!important;
+                aspect-ratio:1!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__artworkLink,
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__image {
+                position:absolute!important;
+                inset:0!important;
+                width:100%!important;
+                height:100%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__description {
+                display:flex!important;
+                grid-row:1!important;
+                grid-column:2!important;
+                min-width:0!important;
+                flex-direction:column!important;
+                justify-content:center!important;
+                margin:0!important;
+                padding:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__heading {
+                display:block!important;
+                overflow:hidden!important;
+                color:var(--rustcloud-text)!important;
+                font:800 12px/1.2 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                letter-spacing:.03em!important;
+                text-overflow:ellipsis!important;
+                text-transform:uppercase!important;
+                white-space:nowrap!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .playableTile__usernameHeadingContainer {
+                margin-top:4px!important;
+                color:var(--rustcloud-muted)!important;
+                font:11px/1.2 var(--rustcloud-font)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+            .tileGallery__sliderPeek {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body
+            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)::after {
+                display:block;
+                margin-top:12px;
+                padding-top:9px;
+                border-top:1px solid var(--rustcloud-text);
+                color:var(--rustcloud-muted);
+                content:"FIELD NOTES / COMPILED BY ZCLOUD  ·  END SIDE A";
+                font:700 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                letter-spacing:.14em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList {
+                counter-reset:rustcloud-cut;
+                margin-top:10px!important;
+                border-top:1px solid var(--rustcloud-text)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList__item {
+                counter-increment:rustcloud-cut;
+                min-height:52px!important;
+                padding-left:34px!important;
+                border-bottom:1px dashed var(--rustcloud-edge)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundList__item::before {
+                position:absolute;
+                top:50%;
+                left:8px;
+                z-index:1;
+                color:var(--rustcloud-accent);
+                content:counter(rustcloud-cut,decimal-leading-zero);
+                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
+                transform:translateY(-50%);
+            }
+            @media (max-width:720px) {
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .playableTile {
+                    grid-template-columns:minmax(0,1fr)!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .playableTile__artwork {
+                    min-height:220px!important;
+                    border-right:0!important;
+                    border-bottom:1px solid var(--rustcloud-muted)!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .playableTile__description {
+                    grid-row:2!important;
+                    grid-column:1!important;
+                    min-height:260px!important;
+                    padding:20px!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:first-child
+                .playableTile__playButton {
+                    bottom:auto!important;
+                    top:162px!important;
+                    left:18px!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body
+                .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
+                .tileGallery__sliderPanel {
+                    grid-template-columns:minmax(0,1fr)!important;
+                    column-gap:0!important;
+                }
+            }
             :root[data-rustcloud-theme] body .sc-button,
             :root[data-rustcloud-theme] body .sc-button-small,
             :root[data-rustcloud-theme] body .sc-button-medium,
@@ -2063,7 +2833,7 @@ mod desktop {
                                 JSON.stringify([...pinnedPlaylistUrls])
                             );
                         } catch (error) {
-                            console.warn('[RustCloud] Could not save pinned playlists:', error);
+                            console.warn('[zCloud] Could not save pinned playlists:', error);
                         }
                         renderLibrary();
                     });
@@ -2079,7 +2849,7 @@ mod desktop {
         };
         const scrapePlaylistPage = (path, kind) => new Promise(resolve => {
             const frame = document.createElement('iframe');
-            frame.title = 'RustCloud playlist library source';
+            frame.title = 'zCloud playlist library source';
             frame.style.cssText =
                 'position:fixed;left:-10000px;top:0;width:1280px;height:900px;opacity:0;' +
                 'pointer-events:none;border:0;';
@@ -2246,7 +3016,7 @@ mod desktop {
                     frame.contentWindow.scrollTo(0, scroller.scrollHeight);
                     if (stableTicks >= 6) finish(items);
                 } catch (error) {
-                    console.warn(`[RustCloud] Could not read ${kind} playlists:`, error);
+                    console.warn(`[zCloud] Could not read ${kind} playlists:`, error);
                     finish([]);
                 }
             };
@@ -2284,7 +3054,7 @@ mod desktop {
                         : ''
                 }));
             } catch (error) {
-                console.warn('[RustCloud] Could not read the playlist cache:', error);
+                console.warn('[zCloud] Could not read the playlist cache:', error);
                 return [];
             }
         };
@@ -2386,7 +3156,7 @@ mod desktop {
                     }
                 }
             } catch (error) {
-                console.warn(`[RustCloud] Could not read artwork for ${item.title}:`, error);
+                console.warn(`[zCloud] Could not read artwork for ${item.title}:`, error);
             }
             return '';
         };
@@ -2431,12 +3201,12 @@ mod desktop {
                 try {
                     localStorage.setItem(playlistCacheKey, JSON.stringify(libraryItems));
                 } catch (error) {
-                    console.warn('[RustCloud] Could not save the playlist cache:', error);
+                    console.warn('[zCloud] Could not save the playlist cache:', error);
                 }
                 renderLibrary();
                 libraryStatus.textContent = 'Playlists refreshed.';
             }).catch(error => {
-                console.error('[RustCloud] Could not load your playlist library:', error);
+                console.error('[zCloud] Could not load your playlist library:', error);
                 libraryStatus.textContent = libraryItems.length
                     ? 'Refresh failed; showing the saved list.'
                     : 'Refresh failed. Check your connection and try again.';
@@ -2467,7 +3237,7 @@ mod desktop {
                 try {
                     localStorage.setItem(playlistCacheKey, JSON.stringify(libraryItems));
                 } catch (error) {
-                    console.warn('[RustCloud] Could not save hydrated playlist artwork:', error);
+                    console.warn('[zCloud] Could not save hydrated playlist artwork:', error);
                 }
                 if (libraryPanel.classList.contains('open')) renderLibrary();
             });
@@ -2481,7 +3251,7 @@ mod desktop {
                 ));
             }
         } catch (error) {
-            console.warn('[RustCloud] Could not read pinned playlists:', error);
+            console.warn('[zCloud] Could not read pinned playlists:', error);
         }
         if (libraryItems.length) renderLibrary();
         libraryLauncher.addEventListener('click', () => {
@@ -2788,12 +3558,12 @@ mod desktop {
 
     const DEMO_HTML: &str = r#"<!doctype html>
 <meta charset="utf-8">
-<title>RustCloud blocker check</title>
+<title>zCloud blocker check</title>
 <style>body{font:16px sans-serif;max-width:42rem;margin:4rem auto;line-height:1.5}</style>
 <h1>Request-blocking check</h1>
 <p>This page requests an image from <code>ads.soundcloud.com</code> and an audio file
 from the observed SoundCloud ad-delivery path.</p>
-<p>RustCloud should intercept both and show a blocked-request count in F1 Settings, under Ad blocking.
+<p>zCloud should intercept both and show a blocked-request count in F1 Settings, under Ad blocking.
 The requests are answered locally; they are not sent to those hosts.</p>
 <img src="https://ads.soundcloud.com/rustcloud-block-test.gif" alt="Blocked test request">
 <audio controls autoplay src="https://delivery-cdn-cf.adswizz.com/soundcloud_newEnco/ad_test.mp3"></audio>
@@ -2851,7 +3621,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     }
                     if first_press {
                         if let Err(error) = event_proxy.send_event(UserEvent::ToggleSettings) {
-                            eprintln!("Could not send the RustCloud settings shortcut: {error}");
+                            eprintln!("Could not send the zCloud settings shortcut: {error}");
                         }
                     }
                 }
@@ -2879,11 +3649,11 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn app_icon() -> Icon {
         let image = image::load_from_memory_with_format(APP_ICON_PNG, image::ImageFormat::Png)
-            .expect("The embedded RustCloud icon must be a valid PNG")
+            .expect("The embedded zCloud icon must be a valid PNG")
             .into_rgba8();
         let (width, height) = image.dimensions();
         Icon::from_rgba(image.into_raw(), width, height)
-            .expect("The embedded RustCloud icon must have valid RGBA dimensions")
+            .expect("The embedded zCloud icon must have valid RGBA dimensions")
     }
 
     impl ApplicationHandler<UserEvent> for App {
@@ -2894,7 +3664,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
             let window = match event_loop.create_window(
                 Window::default_attributes()
-                    .with_title("RustCloud")
+                    .with_title("zCloud")
                     .with_decorations(true)
                     .with_resizable(true)
                     .with_inner_size(LogicalSize::new(1200.0, 800.0))
@@ -2911,7 +3681,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let settings = match self.settings.lock() {
                 Ok(settings) => settings.clone(),
                 Err(error) => {
-                    eprintln!("Could not read RustCloud settings: {error}");
+                    eprintln!("Could not read zCloud settings: {error}");
                     event_loop.exit();
                     return;
                 }
@@ -2919,7 +3689,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let initialization_script = match settings_initialization_script(&settings) {
                 Ok(script) => script,
                 Err(error) => {
-                    eprintln!("Could not prepare RustCloud settings UI: {error}");
+                    eprintln!("Could not prepare zCloud settings UI: {error}");
                     event_loop.exit();
                     return;
                 }
@@ -2949,7 +3719,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             };
             if let Err(error) = install_settings_shortcut(&webview, self.event_proxy.clone()) {
-                eprintln!("Could not install the RustCloud F1 shortcut: {error}");
+                eprintln!("Could not install the zCloud F1 shortcut: {error}");
             }
 
             if let Err(error) = install_blocker(
@@ -2998,7 +3768,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                             "if (typeof window.__RUSTCLOUD_TOGGLE_SETTINGS__ === 'function') \
                             window.__RUSTCLOUD_TOGGLE_SETTINGS__();";
                         if let Err(error) = webview.evaluate_script(script) {
-                            eprintln!("Could not toggle RustCloud settings with F1: {error}");
+                            eprintln!("Could not toggle zCloud settings with F1: {error}");
                         }
                     }
                 }
@@ -3117,9 +3887,16 @@ The requests are answered locally; they are not sent to those hosts.</p>
     }
 
     fn app_data_directory() -> Option<PathBuf> {
-        std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .map(|path| path.join("RustCloud"))
+        let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
+        let data_directory = local_app_data.join("zCloud");
+        let legacy_directory = local_app_data.join("RustCloud");
+        if !data_directory.exists() && legacy_directory.exists() {
+            if let Err(error) = fs::rename(&legacy_directory, &data_directory) {
+                eprintln!("Could not migrate zCloud data from the RustCloud folder: {error}");
+                return Some(legacy_directory);
+            }
+        }
+        Some(data_directory)
     }
 
     fn app_settings_path() -> Option<PathBuf> {
@@ -3128,7 +3905,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn load_settings() -> AppSettings {
         let Some(path) = app_settings_path() else {
-            eprintln!("LOCALAPPDATA is unavailable; RustCloud settings will not persist.");
+            eprintln!("LOCALAPPDATA is unavailable; zCloud settings will not persist.");
             return AppSettings::default();
         };
         let contents = match fs::read_to_string(path) {
@@ -3137,7 +3914,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return AppSettings::default();
             }
             Err(error) => {
-                eprintln!("Could not read RustCloud settings: {error}");
+                eprintln!("Could not read zCloud settings: {error}");
                 return AppSettings::default();
             }
         };
@@ -3157,7 +3934,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 settings
             }
             Err(error) => {
-                eprintln!("Could not parse RustCloud settings: {error}");
+                eprintln!("Could not parse zCloud settings: {error}");
                 AppSettings::default()
             }
         }
@@ -3165,26 +3942,26 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn save_settings(settings: &AppSettings) {
         let Some(path) = app_settings_path() else {
-            eprintln!("LOCALAPPDATA is unavailable; RustCloud settings could not be saved.");
+            eprintln!("LOCALAPPDATA is unavailable; zCloud settings could not be saved.");
             return;
         };
         let Some(parent) = path.parent() else {
-            eprintln!("Could not determine the RustCloud settings directory.");
+            eprintln!("Could not determine the zCloud settings directory.");
             return;
         };
         if let Err(error) = fs::create_dir_all(parent) {
-            eprintln!("Could not create RustCloud settings directory: {error}");
+            eprintln!("Could not create zCloud settings directory: {error}");
             return;
         }
         let contents = match serde_json::to_string_pretty(settings) {
             Ok(contents) => contents,
             Err(error) => {
-                eprintln!("Could not serialize RustCloud settings: {error}");
+                eprintln!("Could not serialize zCloud settings: {error}");
                 return;
             }
         };
         if let Err(error) = fs::write(path, contents) {
-            eprintln!("Could not save RustCloud settings: {error}");
+            eprintln!("Could not save zCloud settings: {error}");
         }
     }
 
@@ -3214,7 +3991,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let message = match serde_json::from_str::<SettingsMessage>(raw_message) {
             Ok(message) => message,
             Err(error) => {
-                eprintln!("Ignored invalid RustCloud settings message: {error}");
+                eprintln!("Ignored invalid zCloud settings message: {error}");
                 return;
             }
         };
@@ -3237,7 +4014,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let mut settings = match settings.lock() {
             Ok(settings) => settings,
             Err(error) => {
-                eprintln!("Could not update RustCloud settings: {error}");
+                eprintln!("Could not update zCloud settings: {error}");
                 return;
             }
         };
@@ -3252,14 +4029,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
             }
             SettingsMessage::Accent { color } => {
                 if !is_valid_accent_color(&color) {
-                    eprintln!("Ignored invalid RustCloud accent color.");
+                    eprintln!("Ignored invalid zCloud accent color.");
                     return;
                 }
                 settings.accent_color = color;
             }
             SettingsMessage::Theme { name } => {
                 if !is_valid_theme(&name) {
-                    eprintln!("Ignored invalid RustCloud theme.");
+                    eprintln!("Ignored invalid zCloud theme.");
                     return;
                 }
                 settings.theme = name;
@@ -3396,7 +4173,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let (saved_ad_block_enabled, discord_presence_enabled) = {
             let settings = settings
                 .lock()
-                .map_err(|error| format!("Could not read RustCloud settings: {error}"))?;
+                .map_err(|error| format!("Could not read zCloud settings: {error}"))?;
             (
                 settings.ad_block_enabled,
                 settings.discord_rich_presence_enabled,
@@ -3496,5 +4273,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("RustCloud currently supports Windows only.");
+    eprintln!("zCloud currently supports Windows only.");
 }

@@ -9,5 +9,5 @@ fn main() {
     resources.set_icon("assets/rustcloud.ico");
     resources
         .compile()
-        .expect("Failed to embed the RustCloud application icon");
+        .expect("Failed to embed the zCloud application icon");
 }
