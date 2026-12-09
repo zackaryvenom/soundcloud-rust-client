@@ -53,7 +53,7 @@ mod desktop {
     const SOUNDCLOUD_URL: &str = "https://soundcloud.com/";
     const DISCORD_APPLICATION_ID: &str = "1090770350251458592";
     const FILTER_LIST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
-    const APP_ICON_PNG: &[u8] = include_bytes!("../assets/rustcloud.png");
+    const APP_ICON_PNG: &[u8] = include_bytes!("../assets/zcloud.png");
     const FILTER_LIST_URLS: &[&str] = &[
         "https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/easylist/easylist.txt",
         "https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/peter-lowe/serverlist.txt",

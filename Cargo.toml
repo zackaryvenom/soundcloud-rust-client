@@ -1,6 +1,6 @@
 [package]
 name = "zcloud"
-version = "0.1.16"
+version = "0.1.17"
 edition = "2021"
 description = "A Windows SoundCloud desktop client with WebView2 request blocking"
 license = "MIT"
