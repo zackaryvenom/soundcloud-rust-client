@@ -89,7 +89,7 @@ mod desktop {
         fn default() -> Self {
             Self {
                 ad_block_enabled: true,
-                accent_color: String::from("#f2f2f2"),
+                accent_color: String::from("#ff5500"),
                 theme: String::from("riot-static"),
                 cover_glow_enabled: false,
                 full_playlist_shuffle_enabled: false,
@@ -360,44 +360,31 @@ mod desktop {
 
     const settings = {
         ad_block_enabled: true,
-        accent_color: '#f2f2f2',
+        accent_color: '#ff5500',
         theme: 'riot-static',
         cover_glow_enabled: false,
         full_playlist_shuffle_enabled: false,
         discord_rich_presence_enabled: true,
         ...(window.__RUSTCLOUD_SETTINGS__ || {})
     };
-    const uiPreferencesKey = 'rustcloud.ui-preferences.v1';
-    const customFonts = [
-        'Verdana', 'Bahnschrift', 'Trebuchet MS', 'Consolas', 'Segoe UI',
-        'Calibri', 'Arial', 'Georgia', 'Cambria', 'Courier New'
-    ];
-    const supportedThemes = [
-        'default', 'midnight-glass', 'neon-pulse', 'warm-vinyl',
-        'forest-glow', 'rose-quartz', 'ocean-breeze', 'custom-glass', 'riot-static'
-    ];
-    settings.custom_font = 'Verdana';
+    const uiPreferencesKey = 'rustcloud.ui-preferences.v2';
     try {
         const savedPreferences = JSON.parse(localStorage.getItem(uiPreferencesKey) || 'null');
         if (savedPreferences && typeof savedPreferences === 'object') {
-            if (supportedThemes.includes(savedPreferences.theme)) settings.theme = savedPreferences.theme;
             if (typeof savedPreferences.accent_color === 'string' &&
                 /^#[0-9a-f]{6}$/i.test(savedPreferences.accent_color)) {
                 settings.accent_color = savedPreferences.accent_color;
-            }
-            if (customFonts.includes(savedPreferences.custom_font)) {
-                settings.custom_font = savedPreferences.custom_font;
             }
         }
     } catch (error) {
         console.warn('[RustCloud] Could not restore theme preferences:', error);
     }
+    settings.theme = 'riot-static';
     const saveUiPreferences = () => {
         try {
             localStorage.setItem(uiPreferencesKey, JSON.stringify({
                 theme: settings.theme,
-                accent_color: settings.accent_color,
-                custom_font: settings.custom_font
+                accent_color: settings.accent_color
             }));
         } catch (error) {
             console.warn('[RustCloud] Could not save theme preferences:', error);
@@ -582,17 +569,6 @@ mod desktop {
                     color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif;
                     --theme-surface:#17171b; --theme-card:#ffffff0d; --theme-border:#ffffff18;
                 }
-                :host([data-theme="neon-pulse"]) {
-                    --theme-surface:#100d1c; --theme-card:#d0baff0d; --theme-border:#e1caff24;
-                }
-                :host([data-theme="warm-vinyl"]) {
-                    --theme-surface:#211711; --theme-card:#f2bd740d; --theme-border:#f4c18c24;
-                }
-                :host([data-theme="custom-glass"]) {
-                    --theme-surface:#152131;
-                    --theme-card:color-mix(in srgb,var(--accent) 5%,transparent);
-                    --theme-border:color-mix(in srgb,var(--accent) 15%,transparent);
-                }
                 :host([data-theme="riot-static"]) {
                     --theme-surface:#0c0c0e; --theme-card:#ffffff08; --theme-border:#ffffff32;
                 }
@@ -698,57 +674,9 @@ mod desktop {
                     border-radius:50%; cursor:pointer;
                 }
                 .swatch.active { outline:2px solid #fff; outline-offset:3px; }
-                .theme-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-                .theme-choice {
-                    min-width:0; padding:8px 6px; border:1px solid var(--theme-border);
-                    border-radius:11px; color:#d5d5da; background:#ffffff06;
-                    cursor:pointer; text-align:center; transition:transform 150ms ease,border-color 150ms ease;
-                }
-                .theme-choice:hover { transform:translateY(-2px); border-color:var(--accent); }
-                .theme-choice[aria-pressed="true"] { border-color:var(--accent); background:#ffffff10; }
-                .theme-preview {
-                    display:flex; align-items:center; justify-content:center; gap:4px;
-                    height:31px; margin-bottom:7px; border-radius:7px; background:#111620;
-                }
-                .theme-preview span { width:13px; height:13px; border-radius:50%; }
-                .theme-preview i { width:24px; height:6px; border-radius:99px; background:#ffffff28; }
-                .theme-choice[data-theme="midnight-glass"] .theme-preview { background:linear-gradient(135deg,#101827,#23314a); }
-                .theme-choice[data-theme="midnight-glass"] .theme-preview span { background:#74c9ff; box-shadow:0 0 8px #74c9ff; }
-                .theme-choice[data-theme="neon-pulse"] .theme-preview { background:linear-gradient(135deg,#160e29,#281143); }
-                .theme-choice[data-theme="neon-pulse"] .theme-preview span { background:#ef65ff; box-shadow:0 0 8px #ef65ff; }
-                .theme-choice[data-theme="warm-vinyl"] .theme-preview { background:linear-gradient(135deg,#211710,#43281d); }
-                .theme-choice[data-theme="warm-vinyl"] .theme-preview span { background:#f2ae59; box-shadow:0 0 8px #f2ae59; }
-                .theme-choice[data-theme="forest-glow"] .theme-preview { background:linear-gradient(135deg,#0d1813,#1b3528); }
-                .theme-choice[data-theme="forest-glow"] .theme-preview span { background:#69d6a8; box-shadow:0 0 8px #69d6a8; }
-                .theme-choice[data-theme="rose-quartz"] .theme-preview { background:linear-gradient(135deg,#1c101b,#392036); }
-                .theme-choice[data-theme="rose-quartz"] .theme-preview span { background:#ff82b7; box-shadow:0 0 8px #ff82b7; }
-                .theme-choice[data-theme="ocean-breeze"] .theme-preview { background:linear-gradient(135deg,#0c1720,#153247); }
-                .theme-choice[data-theme="ocean-breeze"] .theme-preview span { background:#67dce5; box-shadow:0 0 8px #67dce5; }
-                .theme-choice[data-theme="custom-glass"] .theme-preview { background:linear-gradient(135deg,#101827,#23314a); }
-                .theme-choice[data-theme="custom-glass"] .theme-preview span { background:#78caff; box-shadow:0 0 8px #78caff; }
-                .theme-choice[data-theme="default"] .theme-preview { background:linear-gradient(135deg,#262626,#414141); }
-                .theme-choice[data-theme="default"] .theme-preview span { background:#ff5500; }
-                .theme-choice[data-theme="riot-static"] .theme-preview {
-                    background:
-                        radial-gradient(circle,#ffffff38 0 .4px,transparent .7px),
-                        linear-gradient(135deg,#050505,#252525);
-                    background-size:4px 4px,auto;
-                }
-                .theme-choice[data-theme="riot-static"] .theme-preview span {
-                    background:#f2f2f2; box-shadow:0 0 9px #ffffff90;
-                }
-                .theme-choice-name { display:block; font-size:10px; font-weight:650; line-height:1.2; }
-                .theme-choice-note { display:block; margin-top:3px; color:#92929b; font-size:9px; }
-                :host([data-theme="neon-pulse"]) #panel,
-                :host([data-theme="neon-pulse"]) #library-panel { box-shadow:0 0 38px #ad42ff22,20px 0 60px #0006; }
-                :host([data-theme="warm-vinyl"]) .card { border-radius:11px; }
-                :host([data-theme="warm-vinyl"]) #panel,
-                :host([data-theme="warm-vinyl"]) #library-panel { border-color:#f2ae5940; }
                 :host([data-theme="riot-static"]) #panel,
                 :host([data-theme="riot-static"]) #library-panel {
                     border-color:#ffffff48;
-                    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-                    background-size:128px 128px;
                 }
                 :host([data-theme="riot-static"]) #panel { border-left-width:3px; }
                 :host([data-theme="riot-static"]) .card {
@@ -762,22 +690,12 @@ mod desktop {
                     color:#f4f4f4; font-weight:900; letter-spacing:.025em;
                     text-transform:uppercase; text-shadow:2px 2px 0 #555;
                 }
-                :host([data-theme="riot-static"]) .theme-choice {
-                    border-radius:5px; text-transform:uppercase; letter-spacing:.035em;
-                }
                 #custom-color {
                     width:32px; height:32px; padding:0; overflow:hidden; border:0;
                     border-radius:50%; background:transparent; cursor:pointer;
                 }
                 #custom-color::-webkit-color-swatch-wrapper { padding:0; }
                 #custom-color::-webkit-color-swatch { border:2px solid #ffffff65; border-radius:50%; }
-                #custom-theme-controls { margin-top:14px; }
-                #custom-font {
-                    width:100%; margin-top:8px; padding:9px 10px;
-                    border:1px solid var(--theme-border); border-radius:9px;
-                    color:#f5f5f7; background:#17171b; font-size:12px;
-                }
-                #custom-font:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
                 .footer { margin-top:28px; color:#777780; font-size:11px; }
                 #shuffle-status {
                     position:fixed; right:22px; bottom:22px; z-index:4;
@@ -789,6 +707,292 @@ mod desktop {
                     pointer-events:none;
                 }
                 #shuffle-status.visible { opacity:1; transform:translateY(0); }
+                :host([data-theme="riot-static"]) {
+                    --station-ink:#e8e5dc; --station-muted:#9c9b94;
+                    --station-paper:#171816; --station-line:#454640;
+                    --station-accent:var(--accent);
+                    --station-font:"Bahnschrift","Arial Narrow",Impact,sans-serif;
+                }
+                #station-masthead {
+                    display:none; position:fixed; inset:0 0 auto; z-index:0;
+                    grid-template-columns:minmax(270px,1fr) auto minmax(200px,1fr);
+                    align-items:center; gap:20px; height:82px; padding:0 24px;
+                    color:var(--station-ink); background:#171816;
+                    border-bottom:2px solid var(--station-ink); pointer-events:auto;
+                }
+                :host([data-theme="riot-static"]) #station-masthead { display:grid; }
+                .station-brand { display:flex; align-items:baseline; gap:10px; min-width:0; }
+                .station-brand-name {
+                    color:var(--station-ink); font:900 29px/.9 var(--station-font);
+                    letter-spacing:-.055em; text-transform:uppercase; white-space:nowrap;
+                }
+                .station-brand-mark { color:var(--station-accent); }
+                .station-brand-note {
+                    color:var(--station-muted); font:700 9px/1.2 var(--station-font);
+                    letter-spacing:.13em; text-transform:uppercase; white-space:nowrap;
+                }
+                .station-frequency {
+                    color:var(--station-muted); font:800 10px/1.4 var(--station-font);
+                    letter-spacing:.18em; text-align:center; text-transform:uppercase;
+                }
+                .station-frequency strong {
+                    display:block; color:var(--station-accent); font-size:15px;
+                    letter-spacing:.13em;
+                }
+                #station-search-form {
+                    display:flex; align-items:center; justify-self:center;
+                    width:min(100%,360px); height:36px;
+                    border:1px solid #66675f; background:#0f100e;
+                }
+                :host([data-theme="riot-static"]) #station-search-form { display:flex; }
+                #station-search {
+                    width:100%; min-width:0; padding:0 10px; border:0; outline:0;
+                    color:var(--station-ink); background:transparent;
+                    font:12px var(--station-font); letter-spacing:.04em;
+                }
+                #station-search-form button {
+                    height:100%; padding:0 12px; border:0; border-left:1px solid #66675f;
+                    color:var(--station-ink); background:transparent;
+                    font:800 10px var(--station-font); letter-spacing:.1em;
+                    text-transform:uppercase; cursor:pointer;
+                }
+                #station-search-form button:hover { color:var(--station-accent); }
+                .station-transmission {
+                    display:flex; justify-content:flex-end; align-items:center; gap:9px;
+                    color:var(--station-muted); font:700 10px/1.3 var(--station-font);
+                    letter-spacing:.12em; text-transform:uppercase; white-space:nowrap;
+                }
+                #station-center-header {
+                    display:none; position:fixed; top:82px; right:276px; left:220px;
+                    z-index:0;
+                    grid-template-columns:minmax(0,1fr) minmax(220px,360px) minmax(0,1fr);
+                    align-items:center; gap:18px; height:82px; padding:15px 28px;
+                    color:var(--station-ink); background:#171816;
+                    border-bottom:3px double var(--station-line); pointer-events:auto;
+                }
+                :host([data-theme="riot-static"]) #station-center-header { display:grid; }
+                .station-center-heading {
+                    display:flex; min-width:0; flex-direction:column; justify-content:center;
+                }
+                .station-center-heading .eyebrow {
+                    margin:0 0 7px; color:var(--station-accent);
+                    font:800 10px/1 var(--station-font); letter-spacing:.18em;
+                }
+                .station-center-title {
+                    margin:0; color:var(--station-ink);
+                    font:900 34px/.9 var(--station-font); letter-spacing:-.06em;
+                    text-transform:uppercase;
+                }
+                .station-center-title span { color:var(--station-accent); }
+                .station-issue-stamp {
+                    justify-self:end; align-self:center; margin:0; padding:7px 8px 6px;
+                    border:1px solid var(--station-accent); color:var(--station-accent);
+                    font:800 9px/1.2 var(--station-font); letter-spacing:.14em;
+                    text-align:center; text-transform:uppercase; transform:rotate(-2deg);
+                }
+                .station-live-dot {
+                    width:8px; height:8px; border-radius:50%;
+                    background:var(--station-accent); box-shadow:0 0 11px var(--station-accent);
+                }
+                :host([data-theme="riot-static"]) #library-launcher { display:none!important; }
+                :host([data-theme="riot-static"]) #library-panel,
+                :host([data-theme="riot-static"]) #library-panel.open {
+                    position:fixed; inset:82px auto var(--station-player-height,76px) 0; z-index:0;
+                    width:220px; gap:16px; padding:22px 15px;
+                    border-right:1px solid var(--station-line); box-shadow:none;
+                    transform:none; transition:none;
+                }
+                :host([data-theme="riot-static"]) .library-header {
+                    padding-bottom:10px; border-bottom:1px dashed #73736a;
+                }
+                :host([data-theme="riot-static"]) .library-header .eyebrow {
+                    margin-bottom:8px; color:var(--station-accent);
+                    font:800 10px/1 var(--station-font); letter-spacing:.2em;
+                }
+                :host([data-theme="riot-static"]) .library-header h2 {
+                    color:var(--station-ink); font:900 20px/1 var(--station-font);
+                    letter-spacing:-.025em; text-transform:uppercase;
+                }
+                :host([data-theme="riot-static"]) #library-close { display:none; }
+                :host([data-theme="riot-static"]) .library-actions { gap:0; }
+                :host([data-theme="riot-static"]) #library-refresh {
+                    width:30px; height:30px; border-radius:0;
+                    color:var(--station-ink); background:transparent;
+                }
+                #station-nav { display:none; }
+                :host([data-theme="riot-static"]) #station-nav { display:grid; gap:3px; }
+                .station-nav-link {
+                    display:flex; align-items:center; justify-content:space-between;
+                    padding:9px 8px; border-left:2px solid transparent;
+                    color:#b7b6ae; font:700 12px/1.2 var(--station-font);
+                    letter-spacing:.05em; text-decoration:none; text-transform:uppercase;
+                }
+                .station-nav-link:hover,
+                .station-nav-link[aria-current="page"] {
+                    border-left-color:var(--station-accent); color:var(--station-ink);
+                    background:#ffffff0a;
+                }
+                .station-nav-count { color:#73746d; font-size:10px; }
+                :host([data-theme="riot-static"]) #library-search {
+                    padding:8px; border-radius:0; border-style:dashed;
+                    background:#ffffff05; font:11px var(--station-font);
+                }
+                :host([data-theme="riot-static"]) #playlist-items { min-height:0; }
+                :host([data-theme="riot-static"]) .library-group-title {
+                    color:var(--station-accent); font:800 10px/1 var(--station-font);
+                    letter-spacing:.16em;
+                }
+                :host([data-theme="riot-static"]) .library-item-row {
+                    gap:4px; border:1px dotted #4a4b44; border-radius:0;
+                    background:#ffffff03;
+                }
+                :host([data-theme="riot-static"]) .library-item {
+                    gap:9px; padding:5px; border-radius:0; color:var(--station-ink);
+                    font:750 11px/1.25 var(--station-font); text-transform:uppercase;
+                }
+                :host([data-theme="riot-static"]) .library-item:hover {
+                    background:#ffffff0a;
+                }
+                :host([data-theme="riot-static"]) .library-item img,
+                :host([data-theme="riot-static"]) .library-art-placeholder {
+                    width:36px; height:36px; border-radius:0;
+                    border:1px solid #77786f;
+                }
+                :host([data-theme="riot-static"]) .library-item-title {
+                    font:750 11px/1.25 var(--station-font); text-transform:uppercase;
+                }
+                :host([data-theme="riot-static"]) .library-pin {
+                    width:25px; height:25px; border-radius:0; font-size:12px;
+                }
+                :host([data-theme="riot-static"]) #library-status {
+                    color:var(--station-muted); font:10px/1.3 var(--station-font);
+                }
+                #station-onair {
+                    display:none; position:fixed;
+                    inset:82px 0 var(--station-player-height,76px) auto; z-index:0;
+                    flex-direction:column; gap:16px; width:276px; padding:22px 16px;
+                    color:var(--station-ink); background:#131411;
+                    border-left:1px solid var(--station-line); pointer-events:auto;
+                    overflow-y:auto;
+                }
+                :host([data-theme="riot-static"]) #station-onair { display:flex; }
+                .station-onair-heading {
+                    display:flex; align-items:center; justify-content:space-between;
+                    padding-bottom:10px; border-bottom:1px dashed #65665e;
+                    font:900 17px/1 var(--station-font); text-transform:uppercase;
+                }
+                #station-play-state {
+                    color:var(--station-accent); font:800 9px/1 var(--station-font);
+                    letter-spacing:.14em;
+                }
+                #station-artwork {
+                    width:100%; aspect-ratio:1; object-fit:cover;
+                    border:2px dotted #c7c4b8; outline:1px solid #77786f;
+                    outline-offset:4px; background:#22231f;
+                    filter:grayscale(1) contrast(1.15);
+                }
+                #station-artwork[hidden],
+                .station-art-placeholder[hidden] { display:none!important; }
+                .station-art-placeholder {
+                    display:grid; aspect-ratio:1; place-items:center;
+                    border:2px dotted #c7c4b8; outline:1px solid #77786f;
+                    outline-offset:4px;
+                    background:
+                        radial-gradient(circle at center,#171816 0 10%,transparent 11%),
+                        repeating-radial-gradient(circle at center,#d8d5ca 0 1px,#22231f 1px 4px);
+                }
+                .station-art-placeholder span {
+                    padding:4px 6px; color:#0c0d0b; background:var(--station-accent);
+                    font:900 10px/1 var(--station-font); letter-spacing:.12em;
+                    transform:rotate(-5deg);
+                }
+                .station-onair-label {
+                    margin:0 0 7px; color:var(--station-accent);
+                    font:800 10px/1 var(--station-font); letter-spacing:.18em;
+                    text-transform:uppercase;
+                }
+                #station-track-title {
+                    margin:0; color:var(--station-ink);
+                    font:900 22px/.95 var(--station-font); letter-spacing:-.045em;
+                    text-transform:uppercase;
+                }
+                #station-track-artist {
+                    margin:0; color:#b1b0a7;
+                    font:700 12px/1.3 var(--station-font); letter-spacing:.06em;
+                    text-transform:uppercase;
+                }
+                .station-onair-footer {
+                    margin-top:auto; padding-top:12px; border-top:1px dashed var(--station-line);
+                }
+                .station-onair-foot {
+                    margin:0 0 10px;
+                    color:#77786f; font:9px/1.5 var(--station-font);
+                    letter-spacing:.12em; text-transform:uppercase;
+                }
+                .station-onair-actions {
+                    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+                }
+                .station-action {
+                    display:flex; flex-direction:column; align-items:center; gap:4px;
+                    min-width:0; padding:8px 4px; border:1px solid #55564f;
+                    border-radius:0; color:var(--station-ink); background:#ffffff05;
+                    font:800 9px/1 var(--station-font); letter-spacing:.1em;
+                    text-transform:uppercase; cursor:pointer;
+                }
+                .station-action:hover,
+                .station-action[aria-pressed="true"] {
+                    border-color:var(--station-accent); color:var(--station-accent);
+                    background:#ffffff0b;
+                }
+                .station-action:disabled { opacity:.45; cursor:not-allowed; }
+                .station-action-icon { font-size:17px; line-height:1; }
+                @media (max-width:1100px) {
+                    :host([data-theme="riot-static"]) #station-onair { width:220px; }
+                    :host([data-theme="riot-static"]) #library-panel,
+                    :host([data-theme="riot-static"]) #library-panel.open { width:195px; }
+                    :host([data-theme="riot-static"]) #station-center-header {
+                        right:220px; left:195px; padding-inline:18px;
+                        grid-template-columns:minmax(0,1fr) minmax(190px,320px) minmax(0,1fr);
+                    }
+                    :host([data-theme="riot-static"]) #station-masthead {
+                        grid-template-columns:minmax(220px,1fr) auto minmax(170px,1fr);
+                        gap:10px; padding:0 14px;
+                    }
+                }
+                @media (max-width:900px) {
+                    :host([data-theme="riot-static"]) #station-onair { display:none; }
+                    :host([data-theme="riot-static"]) #station-center-header {
+                        right:0; grid-template-columns:minmax(0,1fr) minmax(220px,340px) minmax(0,1fr);
+                    }
+                    :host([data-theme="riot-static"]) .station-center-title { font-size:29px; }
+                    :host([data-theme="riot-static"]) #station-masthead {
+                        grid-template-columns:minmax(220px,1fr) auto minmax(170px,1fr);
+                    }
+                }
+                @media (max-width:720px) {
+                    :host([data-theme="riot-static"]) #station-center-header {
+                        left:0; gap:10px; padding-inline:12px;
+                        grid-template-columns:minmax(0,auto) minmax(0,1fr);
+                    }
+                    :host([data-theme="riot-static"]) .station-center-title { font-size:25px; }
+                    :host([data-theme="riot-static"]) .station-issue-stamp { display:none; }
+                    :host([data-theme="riot-static"]) #station-search-form { min-width:0; }
+                    :host([data-theme="riot-static"]) #station-search-form button { padding-inline:8px; }
+                    :host([data-theme="riot-static"]) .station-brand-note { display:none; }
+                    :host([data-theme="riot-static"]) .station-frequency { display:none; }
+                    :host([data-theme="riot-static"]) #library-launcher {
+                        display:flex!important; top:88px; left:12px;
+                    }
+                    :host([data-theme="riot-static"]) #library-panel,
+                    :host([data-theme="riot-static"]) #library-panel.open {
+                        inset:82px auto var(--station-player-height,76px) 0;
+                        width:min(320px,calc(100vw - 24px));
+                        transform:translateX(-105%);
+                    }
+                    :host([data-theme="riot-static"]) #library-panel.open {
+                        transform:translateX(0);
+                    }
+                }
                 #library-launcher {
                     position:fixed; top:16px; left:20px; z-index:3;
                     display:flex; align-items:center; gap:9px; padding:10px 14px;
@@ -866,21 +1070,93 @@ mod desktop {
                     -webkit-line-clamp:2; font-size:12px; font-weight:600; line-height:1.35;
                 }
                 .library-empty { padding:18px 8px; color:#96969f; font-size:12px; line-height:1.55; }
+                .station-sidebar-foot {
+                    display:none; margin-top:auto; padding-top:12px;
+                    border-top:1px dashed var(--station-line); color:#77786f;
+                    font:9px/1.5 var(--station-font); letter-spacing:.1em;
+                    text-transform:uppercase;
+                }
+                :host([data-theme="riot-static"]) .station-sidebar-foot { display:block; }
+                :host([data-theme="riot-static"]) #library-panel,
+                :host([data-theme="riot-static"]) #station-masthead,
+                :host([data-theme="riot-static"]) #station-center-header,
+                :host([data-theme="riot-static"]) #station-onair {
+                    background-image:
+                        linear-gradient(125deg,#dfd2ac20,transparent 38%,#ffffff0d 72%,#0000001c),
+                        var(--rustcloud-paper-texture);
+                    background-size:100% 100%,320px 320px;
+                    background-blend-mode:soft-light,soft-light;
+                }
             </style>
+            <header id="station-masthead">
+                <div class="station-brand">
+                    <div class="station-brand-name">Rust<span class="station-brand-mark">/</span>Cloud</div>
+                    <div class="station-brand-note">Independent signal<br>Sound archive · 07</div>
+                </div>
+                <div class="station-frequency"><strong>Transmission 89.4</strong>Underground rotation · Vol. 07</div>
+                <div class="station-transmission"><span class="station-live-dot"></span>Now transmitting <span>FM—07</span></div>
+            </header>
+            <header id="station-center-header">
+                <div class="station-center-heading">
+                    <p class="eyebrow">02 / Listening room</p>
+                    <h1 class="station-center-title">The <span>signal</span></h1>
+                </div>
+                <form id="station-search-form" action="https://soundcloud.com/search" method="get">
+                    <input id="station-search" name="q" type="search" placeholder="Search the archive" aria-label="Search SoundCloud">
+                    <button type="submit">Search</button>
+                </form>
+                <div class="station-issue-stamp">Issue<br>07 · 2026</div>
+            </header>
             <button id="library-launcher" aria-expanded="false" aria-controls="library-panel">
                 <span id="library-mark" aria-hidden="true">♫</span><span>Library</span>
             </button>
             <aside id="library-panel" aria-label="Playlist library">
                 <div class="library-header">
-                    <div><p class="eyebrow">Your SoundCloud</p><h2>Playlists</h2></div>
+                    <div><p class="eyebrow">01 / Collection</p><h2>The crate</h2></div>
                     <div class="library-actions">
                         <button class="library-action" id="library-refresh" aria-label="Refresh playlists" title="Refresh">↻</button>
                         <button class="library-action" id="library-close" aria-label="Close library">×</button>
                     </div>
                 </div>
+                <nav id="station-nav" aria-label="Station navigation">
+                    <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream">
+                        Signal feed <span class="station-nav-count">01</span>
+                    </a>
+                    <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">
+                        Discover <span class="station-nav-count">→</span>
+                    </a>
+                    <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes">
+                        Liked records <span class="station-nav-count">♪</span>
+                    </a>
+                </nav>
                 <input id="library-search" type="search" placeholder="Find a playlist" aria-label="Search playlists">
                 <p id="library-status" role="status" aria-live="polite"></p>
                 <div id="playlist-items"><div class="library-empty">Press refresh to load your playlists.</div></div>
+                <div class="station-sidebar-foot">Local station log<br>Keep the signal alive</div>
+            </aside>
+            <aside id="station-onair" aria-label="Currently playing">
+                <div class="station-onair-heading">On air <span id="station-play-state">● standby</span></div>
+                <div id="station-art-placeholder" class="station-art-placeholder" aria-hidden="true"><span>LIVE CUT</span></div>
+                <img id="station-artwork" alt="Current track artwork" hidden>
+                <div>
+                    <p class="station-onair-label">03 / Current record</p>
+                    <h2 id="station-track-title">Nothing on air yet</h2>
+                </div>
+                <p id="station-track-artist">Choose a record to start listening</p>
+                <div class="station-onair-footer">
+                    <p class="station-onair-foot">Live player stays active below</p>
+                    <div class="station-onair-actions" aria-label="Track actions">
+                        <button class="station-action" id="station-action-like" type="button" aria-label="Like track" title="Like track">
+                            <span class="station-action-icon" aria-hidden="true">♡</span><span>Like</span>
+                        </button>
+                        <button class="station-action" id="station-action-follow" type="button" aria-label="Follow artist" title="Follow artist">
+                            <span class="station-action-icon" aria-hidden="true">＋</span><span>Follow</span>
+                        </button>
+                        <button class="station-action" id="station-action-queue" type="button" aria-label="Open queue" title="Open queue">
+                            <span class="station-action-icon" aria-hidden="true">☷</span><span>Queue</span>
+                        </button>
+                    </div>
+                </div>
             </aside>
             <div id="scrim"></div>
             <div id="navigation-transition" aria-hidden="true"></div>
@@ -906,54 +1182,8 @@ mod desktop {
                 </div>
                 <p class="section-label">Appearance</p>
                 <div class="card">
-                    <div class="title" style="margin-bottom:12px">SoundCloud theme</div>
-                    <div class="theme-grid" role="group" aria-label="SoundCloud theme">
-                        <button class="theme-choice" data-theme="default" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Default</span>
-                            <span class="theme-choice-note">Original SoundCloud</span>
-                        </button>
-                        <button class="theme-choice" data-theme="midnight-glass" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Midnight Glass</span>
-                            <span class="theme-choice-note">Cool &amp; smooth</span>
-                        </button>
-                        <button class="theme-choice" data-theme="neon-pulse" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Neon Pulse</span>
-                            <span class="theme-choice-note">Bright &amp; vivid</span>
-                        </button>
-                        <button class="theme-choice" data-theme="warm-vinyl" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Warm Vinyl</span>
-                            <span class="theme-choice-note">Amber &amp; cozy</span>
-                        </button>
-                        <button class="theme-choice" data-theme="forest-glow" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Forest Glow</span>
-                            <span class="theme-choice-note">Calm &amp; green</span>
-                        </button>
-                        <button class="theme-choice" data-theme="rose-quartz" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Rose Quartz</span>
-                            <span class="theme-choice-note">Soft &amp; rosy</span>
-                        </button>
-                        <button class="theme-choice" data-theme="ocean-breeze" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Ocean Breeze</span>
-                            <span class="theme-choice-note">Fresh &amp; cool</span>
-                        </button>
-                        <button class="theme-choice" data-theme="custom-glass" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Custom Glass</span>
-                            <span class="theme-choice-note">Your color &amp; font</span>
-                        </button>
-                        <button class="theme-choice" data-theme="riot-static" aria-pressed="false">
-                            <span class="theme-preview"><span></span><i></i></span>
-                            <span class="theme-choice-name">Riot Static</span>
-                            <span class="theme-choice-note">Monochrome &amp; distorted</span>
-                        </button>
-                    </div>
+                    <div class="title" style="margin-bottom:6px">Riot Static</div>
+                    <div class="description" style="margin-bottom:16px">Default theme</div>
                     <div class="title" style="margin-bottom:14px">Accent color</div>
                     <div class="palette" role="group" aria-label="Accent color">
                         <button class="swatch" data-color="#ff3155" aria-label="Signal red"></button>
@@ -964,22 +1194,6 @@ mod desktop {
                         <button class="swatch" data-color="#34d399" aria-label="Mint green"></button>
                         <button class="swatch" data-color="#fb7185" aria-label="Rose"></button>
                         <input id="custom-color" type="color" aria-label="Choose a custom accent color">
-                    </div>
-                    <div id="custom-theme-controls" hidden>
-                        <label class="title" for="custom-font">Custom Glass font</label>
-                        <select id="custom-font" aria-label="Choose a font for Custom Glass">
-                            <option>Verdana</option>
-                            <option>Bahnschrift</option>
-                            <option>Trebuchet MS</option>
-                            <option>Consolas</option>
-                            <option>Segoe UI</option>
-                            <option>Calibri</option>
-                            <option>Arial</option>
-                            <option>Georgia</option>
-                            <option>Cambria</option>
-                            <option>Courier New</option>
-                        </select>
-                        <div class="description">Choose the accent color above, then select a font for your custom Midnight Glass-style theme.</div>
                     </div>
                 </div>
                 <p class="section-label">Ambience</p>
@@ -1030,6 +1244,7 @@ mod desktop {
         });
         let lastNavigationTransitionAt = 0;
         window.__RUSTCLOUD_NAVIGATION_TRANSITION__ = () => {
+            updateStationNavigation();
             const now = performance.now();
             if (now - lastNavigationTransitionAt < 500) return;
             lastNavigationTransitionAt = now;
@@ -1079,6 +1294,17 @@ mod desktop {
         const librarySearch = root.getElementById('library-search');
         const libraryStatus = root.getElementById('library-status');
         const playlistItemsElement = root.getElementById('playlist-items');
+        const stationNavLinks = [...root.querySelectorAll('.station-nav-link')];
+        const stationPlayState = root.getElementById('station-play-state');
+        const stationArtwork = root.getElementById('station-artwork');
+        const stationArtPlaceholder = root.getElementById('station-art-placeholder');
+        const stationTrackTitle = root.getElementById('station-track-title');
+        const stationTrackArtist = root.getElementById('station-track-artist');
+        const stationActionButtons = {
+            like: root.getElementById('station-action-like'),
+            follow: root.getElementById('station-action-follow'),
+            queue: root.getElementById('station-action-queue')
+        };
         const panel = root.getElementById('panel');
         const scrim = root.getElementById('scrim');
         const adblock = root.getElementById('adblock');
@@ -1091,84 +1317,32 @@ mod desktop {
             root.getElementById('cover-art-glow-b')
         ];
         const colorPicker = root.getElementById('custom-color');
-        const customThemeControls = root.getElementById('custom-theme-controls');
-        const customFontPicker = root.getElementById('custom-font');
         const swatches = [...root.querySelectorAll('.swatch')];
-        const themeButtons = [...root.querySelectorAll('.theme-choice')];
-        const customThemeButton = root.querySelector('.theme-choice[data-theme="custom-glass"]');
+        const edgeFilters = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        edgeFilters.setAttribute('aria-hidden', 'true');
+        edgeFilters.style.cssText =
+            'position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;';
+        edgeFilters.innerHTML = `
+            <defs>
+                <filter id="rustcloud-zine-edge-warp" x="-8%" y="-15%" width="116%" height="130%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".035 .24"
+                        numOctaves="2" seed="7" result="edge-noise"/>
+                    <feDisplacementMap in="SourceGraphic" in2="edge-noise"
+                        scale="7" xChannelSelector="R" yChannelSelector="G"/>
+                </filter>
+            </defs>
+        `;
+        (document.body || document.documentElement).appendChild(edgeFilters);
         const themeStyle = document.createElement('style');
         themeStyle.id = 'rustcloud-theme-styles';
         themeStyle.textContent = `
-            :root[data-rustcloud-theme="midnight-glass"] {
-                --rustcloud-accent:#78caff; --rustcloud-accent-deep:#347ebc;
-                --rustcloud-glow:#78caff66; --rustcloud-glow-soft:#78caff35;
-                --rustcloud-glow-faint:#78caff18;
-                --rustcloud-player:#111827e8; --rustcloud-page:#0c121d;
-                --rustcloud-surface:#152131; --rustcloud-text:#e5eef8;
-                --rustcloud-muted:#9aafc4; --rustcloud-edge:#2b3d51;
-                --rustcloud-font:"Verdana","Segoe UI",sans-serif;
-            }
-            :root[data-rustcloud-theme="neon-pulse"] {
-                --rustcloud-accent:#f16bff; --rustcloud-accent-deep:#833bdb;
-                --rustcloud-glow:#f16bff99; --rustcloud-glow-soft:#f16bff38;
-                --rustcloud-glow-faint:#61e7ff1c;
-                --rustcloud-player:#170f24ed; --rustcloud-page:#100b18;
-                --rustcloud-surface:#1c1328; --rustcloud-text:#f6eafa;
-                --rustcloud-muted:#c0a9ce; --rustcloud-edge:#483054;
-                --rustcloud-font:"Bahnschrift","Segoe UI",sans-serif;
-            }
-            :root[data-rustcloud-theme="warm-vinyl"] {
-                --rustcloud-accent:#f3ad59; --rustcloud-accent-deep:#a34e32;
-                --rustcloud-glow:#f3ad5966; --rustcloud-glow-soft:#f3ad5935;
-                --rustcloud-glow-faint:#a34e321a;
-                --rustcloud-player:#211710ed; --rustcloud-page:#1b1410;
-                --rustcloud-surface:#291d16; --rustcloud-text:#f5e8d8;
-                --rustcloud-muted:#c3a98c; --rustcloud-edge:#4d3728;
-                --rustcloud-font:"Georgia","Times New Roman",serif;
-            }
-            :root[data-rustcloud-theme="forest-glow"] {
-                --rustcloud-accent:#69d6a8; --rustcloud-accent-deep:#28785f;
-                --rustcloud-glow:#69d6a866; --rustcloud-glow-soft:#69d6a835;
-                --rustcloud-glow-faint:#45c9aa18;
-                --rustcloud-player:#111e1aeb; --rustcloud-page:#0c1511;
-                --rustcloud-surface:#14231b; --rustcloud-text:#e4f3e9;
-                --rustcloud-muted:#a0b9a9; --rustcloud-edge:#2d4939;
-                --rustcloud-font:"Calibri","Segoe UI",sans-serif;
-            }
-            :root[data-rustcloud-theme="rose-quartz"] {
-                --rustcloud-accent:#ff82b7; --rustcloud-accent-deep:#a84b7b;
-                --rustcloud-glow:#ff82b777; --rustcloud-glow-soft:#ff82b735;
-                --rustcloud-glow-faint:#d46bff18;
-                --rustcloud-player:#1d111bed; --rustcloud-page:#150d15;
-                --rustcloud-surface:#241625; --rustcloud-text:#f8eaf3;
-                --rustcloud-muted:#c6a9bc; --rustcloud-edge:#50334a;
-                --rustcloud-font:"Trebuchet MS","Segoe UI",sans-serif;
-            }
-            :root[data-rustcloud-theme="ocean-breeze"] {
-                --rustcloud-accent:#67dce5; --rustcloud-accent-deep:#347eb3;
-                --rustcloud-glow:#67dce577; --rustcloud-glow-soft:#67dce535;
-                --rustcloud-glow-faint:#4c9dff18;
-                --rustcloud-player:#0e1a24ed; --rustcloud-page:#0a121a;
-                --rustcloud-surface:#122332; --rustcloud-text:#e5f3f8;
-                --rustcloud-muted:#9eb8c5; --rustcloud-edge:#2b4659;
-                --rustcloud-font:"Cambria","Georgia",serif;
-            }
-            :root[data-rustcloud-theme="custom-glass"] {
-                --rustcloud-accent:var(--rustcloud-custom-accent,#78caff);
-                --rustcloud-accent-deep:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 60%,#152131);
-                --rustcloud-glow:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 40%,transparent);
-                --rustcloud-glow-soft:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 22%,transparent);
-                --rustcloud-glow-faint:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 11%,transparent);
-                --rustcloud-player:#111827e8; --rustcloud-page:#0c121d;
-                --rustcloud-surface:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 9%,#152131);
-                --rustcloud-text:#e5eef8; --rustcloud-muted:#9aafc4;
-                --rustcloud-edge:color-mix(in srgb,var(--rustcloud-custom-accent,#78caff) 23%,#2b3d51);
-                --rustcloud-font:var(--rustcloud-custom-font,"Verdana"),"Segoe UI",sans-serif;
-            }
             :root[data-rustcloud-theme="riot-static"] {
-                --rustcloud-accent:#f2f2f2; --rustcloud-accent-deep:#8a8a8a;
-                --rustcloud-glow:#ffffff70; --rustcloud-glow-soft:#ffffff28;
-                --rustcloud-glow-faint:#ffffff14;
+                --rustcloud-accent:var(--rustcloud-custom-accent,#ff5500);
+                --rustcloud-accent-deep:color-mix(in srgb,var(--rustcloud-accent) 60%,#111111);
+                --rustcloud-glow:color-mix(in srgb,var(--rustcloud-accent) 42%,transparent);
+                --rustcloud-glow-soft:color-mix(in srgb,var(--rustcloud-accent) 16%,transparent);
+                --rustcloud-glow-faint:color-mix(in srgb,var(--rustcloud-accent) 8%,transparent);
+                --rustcloud-paper-texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' seed='11' stitchTiles='stitch' result='n'/%3E%3CfeColorMatrix in='n' type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.14'/%3E%3Cdefs%3E%3CradialGradient id='stain'%3E%3Cstop stop-color='%23b5ad99' stop-opacity='.08'/%3E%3Cstop offset='1' stop-color='%23b5ad99' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='67' cy='88' rx='78' ry='35' fill='url(%23stain)'/%3E%3Cellipse cx='247' cy='224' rx='68' ry='30' fill='url(%23stain)'/%3E%3Cpath d='M10,35L57,29M149,46L186,40M22,126L75,117M195,131L239,122M16,212L61,203M175,196L215,205M62,8L65,36M294,143L289,181' fill='none' stroke='%238b8576' stroke-opacity='.1' stroke-width='1'/%3E%3Cpath d='M4,74L34,81M226,177L271,170M183,294L220,302' fill='none' stroke='%23000000' stroke-opacity='.16' stroke-width='1'/%3E%3Cg fill='%23c0b9a7' opacity='.08'%3E%3Ccircle cx='29' cy='175' r='1'/%3E%3Ccircle cx='91' cy='54' r='1.3'/%3E%3Ccircle cx='172' cy='157' r='1'/%3E%3Ccircle cx='281' cy='59' r='1.4'/%3E%3Ccircle cx='230' cy='277' r='1'/%3E%3C/g%3E%3C/svg%3E");
                 --rustcloud-player:#101010f2; --rustcloud-page:#050505;
                 --rustcloud-surface:#111111; --rustcloud-text:#f2f2f2;
                 --rustcloud-muted:#a3a3a3; --rustcloud-edge:#363636;
@@ -1204,6 +1378,55 @@ mod desktop {
                     radial-gradient(ellipse at 88% 48%,var(--rustcloud-glow-faint),transparent 39%)!important;
                 background-attachment:fixed!important;
                 font-family:var(--rustcloud-font)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body {
+                box-sizing:border-box!important;
+                padding:164px 292px var(--station-player-height,76px) 236px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .header,
+            :root[data-rustcloud-theme="riot-static"] body .header__inner,
+            :root[data-rustcloud-theme="riot-static"] body .l-header {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .l-container,
+            :root[data-rustcloud-theme="riot-static"] body #content {
+                width:100%!important;
+                max-width:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls {
+                position:fixed!important;
+                right:0!important;
+                bottom:0!important;
+                left:0!important;
+                z-index:2147483000!important;
+                border-top:2px solid #e8e5dc!important;
+                box-shadow:0 -8px 26px #0008!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls .playbackSoundBadge {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls .playbackSoundBadge__actions,
+            :root[data-rustcloud-theme="riot-static"] body .playControls .playControls__queue,
+            :root[data-rustcloud-theme="riot-static"] body .playControls .playControls__queueButton,
+            :root[data-rustcloud-theme="riot-static"] body .playControls .sc-button-like,
+            :root[data-rustcloud-theme="riot-static"] body .playControls .sc-button-follow {
+                display:none!important;
+            }
+            @media (max-width:1100px) {
+                :root[data-rustcloud-theme="riot-static"] body {
+                    padding-right:236px!important;
+                    padding-left:211px!important;
+                }
+            }
+            @media (max-width:900px) {
+                :root[data-rustcloud-theme="riot-static"] body {
+                    padding-right:0!important;
+                }
+            }
+            @media (max-width:720px) {
+                :root[data-rustcloud-theme="riot-static"] body {
+                    padding-left:0!important;
+                }
             }
             @keyframes rustcloud-static-glitch {
                 0%,91%,93%,100% { text-shadow:none; transform:translateX(0); }
@@ -1330,21 +1553,6 @@ mod desktop {
                 background:var(--rustcloud-accent)!important;
                 box-shadow:0 0 10px var(--rustcloud-glow)!important;
             }
-            :root[data-rustcloud-theme="midnight-glass"] body .sc-button,
-            :root[data-rustcloud-theme="midnight-glass"] body .playControls__control {
-                background-color:#c8e5ff12;
-            }
-            :root[data-rustcloud-theme="neon-pulse"] body .sc-button,
-            :root[data-rustcloud-theme="neon-pulse"] body .playControls__control {
-                border:1px solid #f16bff45!important;
-                background-image:linear-gradient(120deg,#f16bff14,#61e7ff10);
-            }
-            :root[data-rustcloud-theme="warm-vinyl"] body .playControl,
-            :root[data-rustcloud-theme="warm-vinyl"] body .playControls__play,
-            :root[data-rustcloud-theme="warm-vinyl"] body .sc-button-cta {
-                border-radius:10px!important;
-                box-shadow:inset 0 1px #ffffff42,0 3px 12px var(--rustcloud-glow)!important;
-            }
             body .playControls .playControls__control,
             body .playControls .playControl,
             body .playControls .volume__button,
@@ -1383,16 +1591,16 @@ mod desktop {
             body .playControls .shuffleControl:hover,
             body .playControls .repeatControl:hover {
                 color:#111!important;
-                background-color:#f2f2f2!important;
-                border-color:#ffffff!important;
+                background-color:var(--rustcloud-accent)!important;
+                border-color:var(--rustcloud-accent)!important;
             }
             body .playControls .playControl.sc-pause,
             body .playControls .shuffleControl.m-shuffling,
             body .playControls .repeatControl.m-active,
             body .playControls .playControls__control.m-active {
                 color:#111!important;
-                background-color:#f2f2f2!important;
-                border-color:#ffffff!important;
+                background-color:var(--rustcloud-accent)!important;
+                border-color:var(--rustcloud-accent)!important;
             }
             :root[data-rustcloud-theme="riot-static"] body .sc-button,
             :root[data-rustcloud-theme="riot-static"] body .playControls__control,
@@ -1411,14 +1619,94 @@ mod desktop {
             }
             :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progress,
             :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progressBar {
-                background:repeating-linear-gradient(90deg,#f2f2f2 0 5px,#bdbdbd 5px 6px)!important;
-                box-shadow:0 0 7px #ffffff45!important;
+                background:repeating-linear-gradient(
+                    90deg,var(--rustcloud-accent) 0 5px,
+                    color-mix(in srgb,var(--rustcloud-accent) 68%,#ffffff) 5px 6px
+                )!important;
+                box-shadow:0 0 7px var(--rustcloud-glow)!important;
             }
             @media (prefers-reduced-motion:reduce) {
                 :root[data-rustcloud-theme="riot-static"] body,
                 :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__title {
                     animation:none;
                 }
+            }
+            :root[data-rustcloud-theme] body {
+                background-image:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E"),
+                    radial-gradient(ellipse at 12% 8%,var(--rustcloud-glow-soft),transparent 43%),
+                    radial-gradient(ellipse at 88% 48%,var(--rustcloud-glow-faint),transparent 39%)!important;
+                background-blend-mode:soft-light,normal,normal!important;
+            }
+            :root[data-rustcloud-theme] body .header,
+            :root[data-rustcloud-theme] body .header__inner,
+            :root[data-rustcloud-theme] body .l-header {
+                border-bottom:2px solid var(--rustcloud-edge)!important;
+            }
+            :root[data-rustcloud-theme] body .header__navMenu,
+            :root[data-rustcloud-theme] body .header__navItem,
+            :root[data-rustcloud-theme] body .header__navLink,
+            :root[data-rustcloud-theme] body .soundTitle__username,
+            :root[data-rustcloud-theme] body .soundTitle__tag,
+            :root[data-rustcloud-theme] body .playlistHeader__username,
+            :root[data-rustcloud-theme] body .soundStats__stat {
+                font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                font-size:.88em!important;
+                font-weight:800!important;
+                letter-spacing:.09em!important;
+                text-transform:uppercase!important;
+            }
+            :root[data-rustcloud-theme] body .soundTitle__title,
+            :root[data-rustcloud-theme] body .playlistHeader__title,
+            :root[data-rustcloud-theme] body .userInfo__username {
+                font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                font-weight:900!important;
+                letter-spacing:-.035em!important;
+                text-transform:uppercase!important;
+            }
+            :root[data-rustcloud-theme] body .soundList__item,
+            :root[data-rustcloud-theme] body .userStream__item {
+                position:relative!important;
+                border-bottom:1px solid var(--rustcloud-edge)!important;
+                border-radius:0!important;
+            }
+            :root[data-rustcloud-theme] body .soundList__item::after,
+            :root[data-rustcloud-theme] body .userStream__item::after {
+                position:absolute;
+                inset:3px 2px;
+                z-index:2;
+                border:2px dotted color-mix(in srgb,var(--rustcloud-text) 72%,transparent);
+                box-shadow:2px 2px 0 color-mix(in srgb,var(--rustcloud-edge) 78%,transparent);
+                content:"";
+                filter:url(#rustcloud-zine-edge-warp);
+                opacity:.9;
+                pointer-events:none;
+            }
+            :root[data-rustcloud-theme] body .soundList__item:hover,
+            :root[data-rustcloud-theme] body .userStream__item:hover {
+                box-shadow:none!important;
+            }
+            :root[data-rustcloud-theme] body .sc-button,
+            :root[data-rustcloud-theme] body .sc-button-small,
+            :root[data-rustcloud-theme] body .sc-button-medium,
+            :root[data-rustcloud-theme] body .sc-button-large,
+            :root[data-rustcloud-theme] body .soundActions .sc-button {
+                border-radius:2px!important;
+                font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif!important;
+                font-weight:750!important;
+                letter-spacing:.045em;
+                text-transform:uppercase;
+            }
+            :root[data-rustcloud-theme] body .playbackTimeline__progress,
+            :root[data-rustcloud-theme] body .playbackTimeline__progressBar,
+            :root[data-rustcloud-theme] body .playbackTimeline__progressBackground,
+            :root[data-rustcloud-theme] body .volume__sliderProgress,
+            :root[data-rustcloud-theme] body .volume__sliderBackground {
+                border-radius:0!important;
+            }
+            :root[data-rustcloud-theme] body .soundTitle__tag {
+                border:1px solid var(--rustcloud-edge)!important;
+                padding:1px 4px!important;
             }
         `;
         const themeNonce = document.querySelector('script[nonce]')?.nonce;
@@ -1492,6 +1780,110 @@ mod desktop {
                 isPlaying: !!playControl?.classList.contains('playing')
             };
         };
+        const updateStationNavigation = () => {
+            const path = window.location.pathname.replace(/\/+$/, '') || '/';
+            stationNavLinks.forEach(link => {
+                const route = link.dataset.stationRoute;
+                const active = route === '/you/stream'
+                    ? path === '/' || path === route || path.startsWith(`${route}/`)
+                    : path === route || path.startsWith(`${route}/`);
+                if (active) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            });
+        };
+        const stationActionSelectors = {
+            like: '.playControls .sc-button-like, .playControls [aria-label*="like" i], .playControls [title*="like" i]',
+            follow: '.playControls .sc-button-follow, .playControls [aria-label*="follow" i], .playControls [title*="follow" i]',
+            queue: '.playControls .playControls__queue, .playControls .playControls__queueButton, .playControls [aria-label*="queue" i], .playControls [title*="queue" i]'
+        };
+        const findStationAction = name => document.querySelector(stationActionSelectors[name]);
+        const syncStationActions = () => {
+            Object.entries(stationActionButtons).forEach(([name, button]) => {
+                const control = findStationAction(name);
+                button.disabled = !control;
+                if (!control) return;
+                button.setAttribute('aria-pressed', String(
+                    control.getAttribute('aria-pressed') === 'true' ||
+                    control.classList.contains('sc-button-selected') ||
+                    control.classList.contains('sc-button-active')
+                ));
+            });
+        };
+        Object.entries(stationActionButtons).forEach(([name, button]) => {
+            button.addEventListener('click', () => {
+                const control = findStationAction(name);
+                if (control) control.click();
+            });
+        });
+        const updateStationPlayerHeight = () => {
+            const player = document.querySelector('.playControls');
+            const height = player?.getBoundingClientRect().height || 0;
+            const safeHeight = height > 0 ? Math.ceil(height) : 76;
+            document.documentElement.style.setProperty('--station-player-height', `${safeHeight}px`);
+        };
+        const stationPlayerHeightObserver = new ResizeObserver(updateStationPlayerHeight);
+        const observeStationPlayerHeight = () => {
+            stationPlayerHeightObserver.disconnect();
+            const player = document.querySelector('.playControls');
+            if (player) stationPlayerHeightObserver.observe(player);
+            updateStationPlayerHeight();
+        };
+        const updateStationTrack = () => {
+            const track = readPlaybackTrack();
+            stationTrackTitle.textContent = track.title || 'Nothing on air yet';
+            stationTrackArtist.textContent = track.author || 'Choose a record to start listening';
+            stationPlayState.textContent = track.isPlaying ? '● Live' : '● Standby';
+            syncStationActions();
+
+            let artworkUrl = '';
+            if (track.artwork.startsWith('https://')) {
+                try {
+                    const parsed = new URL(track.artwork);
+                    if (parsed.protocol === 'https:') artworkUrl = parsed.href;
+                } catch (_) {}
+            }
+            if (artworkUrl) {
+                if (stationArtwork.src !== artworkUrl) stationArtwork.src = artworkUrl;
+                stationArtwork.hidden = false;
+                stationArtPlaceholder.hidden = true;
+            } else {
+                stationArtwork.removeAttribute('src');
+                stationArtwork.hidden = true;
+                stationArtPlaceholder.hidden = false;
+            }
+        };
+        const stationPlaybackObserver = new MutationObserver(updateStationTrack);
+        let stationPlaybackRoots = [];
+        const stationPlaybackRootObserver = new MutationObserver(() => {
+            const roots = [...document.querySelectorAll('.playControls, .playbackSoundBadge')];
+            if (roots.length !== stationPlaybackRoots.length ||
+                roots.some((element, index) => element !== stationPlaybackRoots[index])) {
+                stationPlaybackRoots = roots;
+                stationPlaybackObserver.disconnect();
+                roots.forEach(element => stationPlaybackObserver.observe(element, {
+                    attributes: true,
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                }));
+                observeStationPlayerHeight();
+                updateStationTrack();
+            }
+        });
+        const observeStationPlayback = () => {
+            const root = document.body || document.documentElement;
+            if (!root) return;
+            stationPlaybackRoots = [...document.querySelectorAll('.playControls, .playbackSoundBadge')];
+            stationPlaybackRoots.forEach(element => stationPlaybackObserver.observe(element, {
+                attributes: true,
+                childList: true,
+                characterData: true,
+                subtree: true
+            }));
+            observeStationPlayerHeight();
+            stationPlaybackRootObserver.observe(root, { childList: true, subtree: true });
+            updateStationTrack();
+        };
         const sendPresenceUpdate = (force = false) => {
             if (!settings.discord_rich_presence_enabled) return;
             const track = readPlaybackTrack();
@@ -1556,60 +1948,34 @@ mod desktop {
             scrim.classList.toggle('open', open);
         };
         const setLibraryOpen = open => {
-            libraryPanel.classList.toggle('open', open);
-            libraryLauncher.classList.toggle('hidden', open);
-            libraryLauncher.setAttribute('aria-expanded', String(open));
-            if (open) setOpen(false);
+            const persistent = settings.theme === 'riot-static' && window.innerWidth > 720;
+            const shouldOpen = persistent || open;
+            libraryPanel.classList.toggle('open', shouldOpen);
+            libraryLauncher.classList.toggle('hidden', shouldOpen);
+            libraryLauncher.setAttribute('aria-expanded', String(shouldOpen));
+            if (shouldOpen) setOpen(false);
         };
         const setAccent = color => {
             if (!/^#[0-9a-f]{6}$/i.test(color)) return;
             host.style.setProperty('--accent', color);
             document.documentElement.style.setProperty('--rustcloud-custom-accent', color);
             colorPicker.value = color;
-            customThemeButton.querySelector('.theme-preview span').style.background = color;
-            customThemeButton.querySelector('.theme-preview span').style.boxShadow = `0 0 8px ${color}`;
             swatches.forEach(button => button.classList.toggle('active', button.dataset.color === color));
             settings.accent_color = color;
             saveUiPreferences();
             post({ type: 'accent', color });
         };
-        const setCustomFont = font => {
-            if (!customFonts.includes(font)) return;
-            settings.custom_font = font;
-            customFontPicker.value = font;
-            document.documentElement.style.setProperty('--rustcloud-custom-font', JSON.stringify(font));
+        const applyTheme = () => {
+            settings.theme = 'riot-static';
+            document.documentElement.dataset.rustcloudTheme = settings.theme;
+            host.dataset.theme = settings.theme;
+            themeStyle.disabled = false;
+            setLibraryOpen(window.innerWidth > 720);
+            updateStationNavigation();
+            observeStationPlayerHeight();
+            updateStationTrack();
             saveUiPreferences();
-        };
-        const themes = {
-            default: { accent: null },
-            'midnight-glass': { accent: '#78caff' },
-            'neon-pulse': { accent: '#f16bff' },
-            'warm-vinyl': { accent: '#f3ad59' },
-            'forest-glow': { accent: '#69d6a8' },
-            'rose-quartz': { accent: '#ff82b7' },
-            'ocean-breeze': { accent: '#67dce5' },
-            'custom-glass': { accent: null },
-            'riot-static': { accent: '#f2f2f2' }
-        };
-        const applyTheme = (name, updateAccent) => {
-            if (!Object.prototype.hasOwnProperty.call(themes, name)) name = 'midnight-glass';
-            settings.theme = name;
-            if (name === 'default') {
-                document.documentElement.removeAttribute('data-rustcloud-theme');
-                host.removeAttribute('data-theme');
-                themeStyle.disabled = true;
-            } else {
-                document.documentElement.dataset.rustcloudTheme = name;
-                host.dataset.theme = name;
-                themeStyle.disabled = false;
-            }
-            themeButtons.forEach(button => {
-                button.setAttribute('aria-pressed', String(button.dataset.theme === name));
-            });
-            customThemeControls.hidden = name !== 'custom-glass';
-            if (updateAccent && themes[name].accent) setAccent(themes[name].accent);
-            saveUiPreferences();
-            post({ type: 'theme', name });
+            post({ type: 'theme', name: settings.theme });
         };
         const showLibraryMessage = message => {
             playlistItemsElement.replaceChildren();
@@ -2088,20 +2454,12 @@ mod desktop {
         fullPlaylistShuffle.checked = settings.full_playlist_shuffle_enabled === true;
         discordRichPresence.checked = settings.discord_rich_presence_enabled !== false;
         colorPicker.value = settings.accent_color;
-        customFontPicker.value = settings.custom_font;
-        themeButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                applyTheme(button.dataset.theme, true);
-                observePlayingTrack();
-            });
-        });
         swatches.forEach(button => {
             button.style.background = button.dataset.color;
             button.addEventListener('click', () => setAccent(button.dataset.color));
         });
         setAccent(settings.accent_color);
-        setCustomFont(settings.custom_font);
-        applyTheme(settings.theme, false);
+        applyTheme();
         libraryItems = readPlaylistCache();
         if (libraryItems.length) {
             hydratePlaylistArtwork(libraryItems).then(hydrated => {
@@ -2132,8 +2490,10 @@ mod desktop {
         libraryClose.addEventListener('click', () => setLibraryOpen(false));
         libraryRefresh.addEventListener('click', loadLibrary);
         librarySearch.addEventListener('input', renderLibrary);
+        if (settings.theme === 'riot-static' && !libraryItems.length) loadLibrary();
         document.addEventListener('pointerdown', event => {
             if (!libraryPanel.classList.contains('open')) return;
+            if (settings.theme === 'riot-static' && window.innerWidth > 720) return;
             if (!event.composedPath().includes(host)) setLibraryOpen(false);
         }, true);
         root.getElementById('close').addEventListener('click', () => setOpen(false));
@@ -2230,7 +2590,6 @@ mod desktop {
             }
             document.querySelectorAll('.soundList__item[data-rustcloud-playing="true"]')
                 .forEach(item => item.removeAttribute('data-rustcloud-playing'));
-            if (settings.theme === 'default') return;
 
             const badgeTitle = document.querySelector('.playbackSoundBadge__title');
             const badgeLink = badgeTitle && (
@@ -2308,14 +2667,6 @@ mod desktop {
             });
         };
         const observePlayingTrack = () => {
-            if (settings.theme === 'default') {
-                if (playingTrackObserver) {
-                    playingTrackObserver.disconnect();
-                    playingTrackObserver = null;
-                }
-                syncPlayingTrackTheme();
-                return;
-            }
             const root = document.body || document.documentElement;
             if (!root) {
                 document.addEventListener('DOMContentLoaded', observePlayingTrack, { once: true });
@@ -2404,14 +2755,15 @@ mod desktop {
             }
         });
         colorPicker.addEventListener('change', () => setAccent(colorPicker.value));
-        customFontPicker.addEventListener('change', () => setCustomFont(customFontPicker.value));
         window.addEventListener('keydown', event => {
             if (event.key === 'F1') {
                 event.preventDefault();
                 event.stopPropagation();
                 toggleSettings();
             } else if (event.key === 'Escape' && (
-                panel.classList.contains('open') || libraryPanel.classList.contains('open')
+                panel.classList.contains('open') ||
+                (libraryPanel.classList.contains('open') &&
+                    !(settings.theme === 'riot-static' && window.innerWidth > 720))
             )) {
                 event.preventDefault();
                 setOpen(false);
@@ -2421,6 +2773,7 @@ mod desktop {
         observeArtworkRoot();
         updateArtworkGlow();
         observePlayingTrack();
+        observeStationPlayback();
         startPresenceObserver();
         installShuffleEnhancement();
     };
@@ -2794,6 +3147,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 if !is_valid_accent_color(&settings.accent_color) {
                     eprintln!("Ignoring invalid saved accent color.");
                     settings.accent_color = AppSettings::default().accent_color;
+                } else if settings.accent_color.eq_ignore_ascii_case("#f2f2f2") {
+                    settings.accent_color = AppSettings::default().accent_color;
                 }
                 if !is_valid_theme(&settings.theme) {
                     eprintln!("Ignoring invalid saved theme.");
@@ -2839,18 +3194,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
     }
 
     fn is_valid_theme(theme: &str) -> bool {
-        matches!(
-            theme,
-            "default"
-                | "midnight-glass"
-                | "neon-pulse"
-                | "warm-vinyl"
-                | "forest-glow"
-                | "rose-quartz"
-                | "ocean-breeze"
-                | "custom-glass"
-                | "riot-static"
-        )
+        theme == "riot-static"
     }
 
     fn settings_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
@@ -3100,12 +3444,23 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     #[cfg(test)]
     mod tests {
-        use super::{is_valid_theme, parse_time_millis, presence_timestamps_at, PlaybackTrack};
+        use super::{
+            is_valid_theme, parse_time_millis, presence_timestamps_at, AppSettings, PlaybackTrack,
+        };
 
         #[test]
         fn accepts_the_riot_static_theme() {
             assert!(is_valid_theme("riot-static"));
+            assert!(!is_valid_theme("default"));
+            assert!(!is_valid_theme("midnight-glass"));
             assert!(!is_valid_theme("unknown-theme"));
+        }
+
+        #[test]
+        fn defaults_to_riot_static_with_soundcloud_orange() {
+            let settings = AppSettings::default();
+            assert_eq!(settings.theme, "riot-static");
+            assert_eq!(settings.accent_color, "#ff5500");
         }
 
         #[test]
