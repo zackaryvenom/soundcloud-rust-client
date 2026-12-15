@@ -3894,23 +3894,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "zcloud"
-version = "0.1.17"
-dependencies = [
- "adblock",
- "discord-rich-presence",
- "image",
- "serde",
- "serde_json",
- "ureq",
- "webview2-com",
- "windows",
- "winit",
- "winres",
- "wry",
-]
-
-[[package]]
 name = "zerocopy"
 version = "0.8.63"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4001,3 +3984,20 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zodiac"
+version = "0.1.18"
+dependencies = [
+ "adblock",
+ "discord-rich-presence",
+ "image",
+ "serde",
+ "serde_json",
+ "ureq",
+ "webview2-com",
+ "windows",
+ "winit",
+ "winres",
+ "wry",
+]

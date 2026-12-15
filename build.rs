@@ -9,5 +9,5 @@ fn main() {
     resources.set_icon("assets/zcloud.ico");
     resources
         .compile()
-        .expect("Failed to embed the zCloud application icon");
+        .expect("Failed to embed the zodiac application icon");
 }

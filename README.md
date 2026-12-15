@@ -1,6 +1,6 @@
-# zCloud
+# zodiac
 
-A small, Windows-first SoundCloud desktop client. zCloud opens SoundCloud in WebView2, blocks many advertising requests, and adds a playlist sidebar, optional full-playlist shuffle, customizable themes, and a theme-matched title bar with standard window controls. The app includes an original monochrome waveform icon.
+A small, Windows-first SoundCloud desktop client. zodiac opens SoundCloud in WebView2, blocks many advertising requests, and adds a playlist sidebar, optional full-playlist shuffle, a customizable accent color, and a native Windows title bar.
 
 ## Requirements
 
@@ -22,17 +22,19 @@ To build the optimized release app:
 cargo build --release
 ```
 
-The standalone executable is `target\release\zcloud.exe`. It embeds the app and taskbar icon and opens without a command prompt. Download `zcloud.exe` from the [latest GitHub Release](https://github.com/zackaryvenom/soundcloud-rust-client/releases/latest), or copy the build output to another Windows 10/11 computer. Rust and the build tools are not needed on the destination computer, but the Microsoft Edge WebView2 Runtime is required. There is no installer; run the executable directly. zCloud saves settings and cached filter lists under `%LOCALAPPDATA%\zCloud`, migrating existing data from `%LOCALAPPDATA%\RustCloud` on first launch.
+The standalone executable is `target\release\zodiac.exe`. It embeds the app and taskbar icon and opens without a command prompt. Download it from the [latest GitHub Release](https://github.com/zackaryvenom/soundcloud-rust-client/releases/latest), or copy the build output to another Windows 10/11 computer; Rust and the build tools are not needed there, but the Microsoft Edge WebView2 Runtime is required. There is no installer; run the executable directly. For compatibility with existing installations, zodiac keeps settings and cached filter lists under `%LOCALAPPDATA%\zCloud`, migrating existing data from `%LOCALAPPDATA%\RustCloud` on first launch. When run beside an existing `zcloud.exe`, it also reuses its WebView profile unless a zodiac profile already exists.
 
 Debug runs via `cargo run` keep the PowerShell console available for logs. Release builds hide the console.
 
 ## Features
 
-On startup, zCloud immediately uses cached Ghostery filter lists (or built-in rules if no cache exists), then refreshes stale lists in the background. Updated rules take effect without restarting. Lists are cached for 24 hours under `%LOCALAPPDATA%\zCloud`.
+On startup, zodiac immediately uses cached Ghostery filter lists (or built-in rules if no cache exists), then refreshes stale lists in the background. Updated rules take effect without restarting. Lists are cached for 24 hours under `%LOCALAPPDATA%\zCloud`.
 
-Use **Library** in the top-left corner to open a searchable sidebar for your created and liked/saved playlists, with playlist artwork and pinning. It reads the lists from SoundCloud in the existing signed-in WebView session; no separate login is needed. The playlist snapshot is cached locally; use the refresh button to look for changes. Click a playlist to open it.
+The sidebar lists your created and liked/saved playlists, with playlist artwork, search, and pinning. It reads the lists from SoundCloud in the existing signed-in WebView session; no separate login is needed. The playlist snapshot is cached locally; use the refresh button to look for changes. Click a playlist to open it. On narrow windows, use **Library** to open the sidebar.
 
-Press **F1** to open settings. Choose **Default** to restore SoundCloud's original look, or pick **Midnight Glass**, **Neon Pulse**, **Warm Vinyl**, **Forest Glow**, **Rose Quartz**, or **Ocean Breeze** to theme the page background, text, player controls, and progress bar with a subtle matching glow and a distinct font for each theme. **Custom Glass** lets you choose an accent color and font with the Midnight Glass style. zCloud's panels follow the theme too. Player controls use monochrome styling. Theme, accent, and custom font choices survive in-app navigation.
+Choose **Local files** in the sidebar to add folders of MP3s. zodiac scans their subfolders, lists songs individually, and reads basic title, artist, and embedded cover-art tags when available. Use **Rescan folders** after changing files, and **Reconnect** if Windows asks you to grant access again. The files stay on your device. Local and SoundCloud playback pause each other, and the active player remains available on either page. The local player supports shuffle and repeat.
+
+Press **F1** or use **Settings** in the sidebar to choose an accent color and adjust playback and privacy options. The dark layout and accent color follow you through in-app navigation. The Home page uses SoundCloud recommendations; its featured play button plays the first available recommendation.
 
 Settings also include ad blocking, cover-art glow that follows the current track with a smooth crossfade, **Full-playlist shuffle** (off by default), and **Discord Rich Presence** (on by default). When Discord is running, Rich Presence shows the current track, artist, cover art, and playback progress. Toggle it under **F1 → Discord**. The artwork glow observes changes instead of polling while enabled. Full-playlist shuffle loads the remaining tracks in the active queue before shuffling; this may take a little while for large playlists. Preferences are saved to `%LOCALAPPDATA%\zCloud\settings.json`.
 
@@ -50,10 +52,12 @@ Run the filtering unit tests with:
 cargo test
 ```
 
+For the local player and search regression tests, run `node --test tests\local_files_player.test.cjs tests\search.test.cjs` with Node.js installed.
+
 ## Scope
 
-This prototype uses WebView2's `WebResourceRequested` event and the `ICoreWebView2_22` request-source filter, so it checks matching requests before they reach the network, including requests from frames. It uses the same filter-list sources as the other SoundCloud client—EasyList, Peter Lowe, and uBlock Origin lists—through the Rust `adblock` engine, plus a small set of app-specific rules. The list-based approach is much broader than a hand-maintained host list, but it does not guarantee every ad will be blocked: SoundCloud can change delivery, and this prototype does not implement cosmetic page filtering or every Ghostery/Electron integration feature. If list downloads fail and no cached lists are available, zCloud logs the error and falls back to its built-in rules. List sources are maintained by [Ghostery's adblocker project](https://github.com/ghostery/adblocker); individual lists may have their own licensing terms.
+This prototype uses WebView2's `WebResourceRequested` event and the `ICoreWebView2_22` request-source filter, so it checks matching requests before they reach the network, including requests from frames. It uses the same filter-list sources as the other SoundCloud client—EasyList, Peter Lowe, and uBlock Origin lists—through the Rust `adblock` engine, plus a small set of app-specific rules. The list-based approach is much broader than a hand-maintained host list, but it does not guarantee every ad will be blocked: SoundCloud can change delivery, and this prototype does not implement cosmetic page filtering or every Ghostery/Electron integration feature. If list downloads fail and no cached lists are available, zodiac logs the error and falls back to its built-in rules. List sources are maintained by [Ghostery's adblocker project](https://github.com/ghostery/adblocker); individual lists may have their own licensing terms.
 
-Full-playlist shuffle uses SoundCloud's in-page player queue and pagination. Because these are SoundCloud internals, the feature may need updating if SoundCloud changes its player; if loading stalls, zCloud reports that and shuffles the tracks currently available.
+Full-playlist shuffle uses SoundCloud's in-page player queue and pagination. Because these are SoundCloud internals, the feature may need updating if SoundCloud changes its player; if loading stalls, zodiac reports that and shuffles the tracks currently available.
 
 The playlist sidebar reads the signed-in SoundCloud playlist views in hidden same-origin frames and extracts playlist links and artwork. The sidebar can stop working if SoundCloud changes those pages or prevents the views from loading in a frame.

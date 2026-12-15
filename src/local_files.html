@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>zodiac - Local files</title>
+<style>
+  :root { color-scheme:dark; font-family:"Segoe UI",sans-serif; background:#0c0d12; color:#f0f0f2; --accent:#9dc4fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; }
+  button,input { font:inherit; }
+  button { cursor:pointer; color:inherit; }
+  button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layout { display:grid; grid-template-columns:215px minmax(0,1fr); height:100vh; }
+  aside { padding:25px 13px; background:#111116; border-right:1px solid #22232a; }
+  .brand { margin:0 12px 27px; font-size:17px; font-weight:700; letter-spacing:.25em; text-transform:uppercase; }
+  .nav { width:100%; padding:11px 12px; border:0; border-radius:6px; background:none; color:#a6a7af; text-align:left; font-size:12px; font-weight:600; }
+  .nav:hover { color:white; background:#202127; }
+  .nav.active { background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),color-mix(in srgb,var(--accent) 4%,transparent)); color:white; box-shadow:inset 2px 0 var(--accent); }
+  main { overflow:auto; padding:32px 32px 111px; }
+  .eyebrow { color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { margin:7px 0 8px; font-size:26px; }
+  .intro { color:#aaaab2; font-size:13px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:9px; margin:24px 0 12px; }
+  .action { padding:9px 13px; border:1px solid #33343b; border-radius:6px; background:#1c1d23; font-size:12px; }
+  .action.primary { color:#101116; background:var(--accent); border-color:var(--accent); font-weight:700; }
+  .action:disabled { opacity:.5; cursor:default; }
+  #status { min-height:20px; color:#aaaab2; font-size:12px; }
+  #folders { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 26px; }
+  .folder { display:flex; align-items:center; gap:8px; padding:7px 9px; background:#1b1c22; border:1px solid #303138; border-radius:6px; font-size:12px; }
+  .folder button { padding:2px 5px; background:none; border:0; color:#b9bbc4; }
+  .folder .grant { color:var(--accent); }
+  .tracks-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  h2 { font-size:17px; }
+  #search { width:min(270px,50%); padding:9px 11px; border:1px solid #303138; border-radius:6px; color:white; background:#191a20; }
+  #search:focus { border-color:color-mix(in srgb,var(--accent) 75%,#292a30); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent); }
+  #tracks { border-top:1px solid #292a30; }
+  .track { display:grid; grid-template-columns:32px minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; width:100%; padding:10px 8px; border:0; border-bottom:1px solid #22232a; background:transparent; text-align:left; }
+  .track:hover,.track[aria-current="true"] { background:#202127; }
+  .track span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .track .number,.track .artist { color:#92939c; font-size:12px; }
+  .track .title { font-size:12px; font-weight:600; }
+  .empty { color:#92939c; font-size:13px; padding:18px 8px; }
+  .player { position:fixed; z-index:2; inset:auto 0 0; height:79px; display:grid; grid-template-columns:minmax(0,1fr) minmax(210px,1.4fr) minmax(0,1fr); align-items:center; gap:20px; padding:10px 22px; background:#101116; border-top:1px solid #ffffff1a; box-shadow:0 -10px 30px #0003; }
+  @supports (backdrop-filter:blur(1px)) {
+    .player { background:linear-gradient(180deg,#ffffff08,#ffffff00),rgba(16,17,22,.9); backdrop-filter:blur(20px) saturate(1.15); }
+  }
+  .now { min-width:0; display:flex; align-items:center; gap:10px; }
+  .art { width:48px; height:48px; flex:none; display:grid; place-items:center; border-radius:6px; background:#252631; color:var(--accent); font-size:22px; }
+  .art img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+  .art img[hidden] { display:none; }
+  .now-text { min-width:0; }
+  .now strong,.now small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .now strong { font-size:11px; }
+  .now small { color:#898a94; font-size:10px; margin-top:5px; }
+  .controls { min-width:0; }
+  .control-row { display:grid; grid-template-columns:repeat(5,40px); align-items:center; justify-content:center; justify-items:center; height:34px; }
+  .icon { width:24px; height:24px; padding:0; border:0; background:none; color:#aaaab2; }
+  .icon svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .icon:hover { color:var(--accent); }
+  .icon[aria-pressed="true"],.icon[data-active="true"] { color:var(--accent); }
+  .mode-icon { position:relative; font-size:16px; }
+  #repeat[data-one="true"]::after { content:"1"; position:absolute; right:0; top:0; font-size:8px; }
+  .icon:disabled { opacity:.4; cursor:default; }
+  .play { width:28px; height:28px; border:0; border-radius:50%; background:var(--accent); color:#101116; font-size:12px; }
+  .timeline { display:flex; align-items:center; gap:8px; color:#898a94; font-size:10px; }
+  input[type="range"] { min-width:0; padding:0; margin:0; accent-color:var(--accent); cursor:pointer; }
+  #seek { flex:1; height:16px; }
+  .volume { display:flex; align-items:center; justify-content:flex-end; gap:9px; color:#a1a1ab; font-size:10px; }
+  #mute svg { width:18px; height:18px; }
+  #volume { width:120px; }
+  body[data-compact="true"] .layout { display:none; }
+  body[data-compact="true"] .player { height:79px; }
+  body[data-local-player="false"] .layout { height:100vh; }
+  body[data-local-player="false"] .player { display:none; }
+  @media(max-width:720px) { .layout { grid-template-columns:120px minmax(0,1fr); } aside { padding:20px 6px; } main { padding:20px 16px 99px; } .player { gap:8px; padding-inline:12px; grid-template-columns:minmax(0,1fr) minmax(180px,1.4fr) minmax(0,1fr); } .volume input,.volume output { display:none; } .track { grid-template-columns:24px minmax(0,1fr); } .track .artist { display:none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">zodiac</div>
+    <button class="nav" id="soundcloud" type="button">⌂ &nbsp; SoundCloud</button>
+    <button class="nav active" type="button" aria-current="page">♫ &nbsp; Local files</button>
+  </aside>
+  <main>
+    <div class="eyebrow">Your listening room</div>
+    <h1>Local files</h1>
+    <p class="intro">MP3 files stay on this device. Choose folders to include their songs and subfolders.</p>
+    <div class="toolbar">
+      <button class="action primary" id="add-folder" type="button">Add folder</button>
+      <button class="action" id="rescan" type="button">Rescan folders</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="folders" aria-label="Selected folders"></div>
+    <div class="tracks-heading"><h2>Songs <span id="count"></span></h2><input id="search" type="search" placeholder="Search local songs" aria-label="Search local songs"></div>
+    <div id="tracks"></div>
+  </main>
+</div>
+<footer class="player" aria-label="Local audio player">
+  <div class="now"><div class="art" aria-hidden="true"><span id="art-placeholder">♫</span><img id="artwork" alt="" hidden></div><div class="now-text"><strong id="now-title">Nothing playing</strong><small id="now-artist">Choose a local song</small></div></div>
+  <div class="controls">
+    <div class="control-row">
+      <button class="icon mode-icon" id="shuffle" type="button" aria-label="Shuffle" aria-pressed="false">⤨</button>
+      <button class="icon" id="previous" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
+      <button class="play" id="play" type="button" aria-label="Play">▶</button>
+      <button class="icon" id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
+      <button class="icon mode-icon" id="repeat" type="button" aria-label="Repeat off" data-active="false">↻</button>
+    </div>
+    <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Seek"><span id="duration">0:00</span></div>
+  </div>
+  <div class="volume"><button class="icon" id="mute" type="button" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="volume-waves" d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg></button><input id="volume" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volume-value">100%</output></div>
+</footer>
+<audio id="audio" preload="metadata"></audio>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const audio = $('audio');
+  const post = type => window.ipc.postMessage(JSON.stringify({ type }));
+  const status = message => { $('status').textContent = message; };
+  let folders = [];
+  let tracks = [];
+  let currentKey = '';
+  let currentUrl = '';
+  let artworkUrl = '';
+  let shuffle = false;
+  let shuffleOrder = [];
+  let shuffleIndex = -1;
+  let repeat = 'off';
+  let playGeneration = 0;
+  let scanGeneration = 0;
+  let scanning = false;
+  let db;
+
+  const openDatabase = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open('zcloud-local-files', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('folders', { keyPath:'id' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const storeOperation = (mode, action) => new Promise((resolve, reject) => {
+    const transaction = db.transaction('folders', mode);
+    const request = action(transaction.objectStore('folders'));
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Folder storage was cancelled.'));
+  });
+  const time = value => {
+    if (!Number.isFinite(value) || value < 0) return '0:00';
+    const seconds = Math.floor(value);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  };
+  const renderPlayer = () => {
+    const current = tracks.find(track => track.key === currentKey);
+    $('now-title').textContent = current?.title || 'Nothing playing';
+    $('now-artist').textContent = current?.artist || (current ? 'Local file' : 'Choose a local song');
+    $('play').textContent = audio.paused ? '▶' : '❚❚';
+    $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+    $('play').disabled = !current;
+    $('previous').disabled = !current;
+    $('next').disabled = !current;
+    $('shuffle').setAttribute('aria-pressed', String(shuffle));
+    $('repeat').dataset.active = String(repeat !== 'off');
+    $('repeat').dataset.one = String(repeat === 'one');
+    $('repeat').setAttribute('aria-label', `Repeat ${repeat}`);
+    $('seek').max = Number.isFinite(audio.duration) ? audio.duration : 0;
+    $('seek').value = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    $('elapsed').textContent = time(audio.currentTime);
+    $('duration').textContent = time(audio.duration);
+    $('volume-value').textContent = `${Math.round(audio.volume * 100)}%`;
+    $('volume-waves').setAttribute('d', audio.muted || audio.volume === 0
+      ? 'M17 9l5 6M22 9l-5 6' : 'M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12');
+    $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
+  };
+  const renderTracks = () => {
+    const list = $('tracks');
+    list.replaceChildren();
+    const query = $('search').value.trim().toLocaleLowerCase();
+    const visible = tracks.filter(track => `${track.title} ${track.artist}`.toLocaleLowerCase().includes(query));
+    $('count').textContent = `(${tracks.length})`;
+    if (!visible.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = query ? 'No songs match your search.' : 'Add a folder containing MP3 files to see your songs.';
+      list.appendChild(empty);
+      return;
+    }
+    visible.forEach((track, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'track';
+      if (track.key === currentKey) button.setAttribute('aria-current', 'true');
+      for (const [className, text] of [['number', String(index + 1)], ['title', track.title], ['artist', track.artist || 'Local file']]) {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        button.appendChild(span);
+      }
+      button.addEventListener('click', () => playTrack(track));
+      list.appendChild(button);
+    });
+  };
+  const renderFolders = () => {
+    const container = $('folders');
+    container.replaceChildren();
+    folders.forEach(folder => {
+      const row = document.createElement('div');
+      row.className = 'folder';
+      const name = document.createElement('span');
+      name.textContent = folder.handle.name;
+      row.appendChild(name);
+      if (folder.needsPermission) {
+        const grant = document.createElement('button');
+        grant.type = 'button';
+        grant.className = 'grant';
+        grant.textContent = 'Reconnect';
+        grant.setAttribute('aria-label', `Reconnect ${folder.handle.name}`);
+        grant.addEventListener('click', async () => {
+          try {
+            if (await folder.handle.requestPermission({ mode:'read' }) !== 'granted') {
+              status(`Access was not granted to ${folder.handle.name}.`);
+              return;
+            }
+            await scan();
+          } catch (error) {
+            console.error('[zodiac] Could not reconnect folder:', error);
+            status(`Could not reconnect ${folder.handle.name}: ${error.message}`);
+          }
+        });
+        row.appendChild(grant);
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `Remove ${folder.handle.name}`);
+      remove.addEventListener('click', async () => {
+        try {
+          await storeOperation('readwrite', store => store.delete(folder.id));
+          folders = folders.filter(item => item.id !== folder.id);
+          await scan();
+        } catch (error) {
+          console.error('[zodiac] Could not remove folder:', error);
+          status(`Could not remove ${folder.handle.name}: ${error.message}`);
+        }
+      });
+      row.appendChild(remove);
+      container.appendChild(row);
+    });
+  };
+  const decodeText = bytes => {
+    if (bytes.length < 2) return '';
+    const encoding = bytes[0];
+    let data = bytes.subarray(1);
+    let codec = encoding === 0 ? 'windows-1252' : encoding === 3 ? 'utf-8' : 'utf-16le';
+    if (encoding === 1 && data[0] === 0xfe && data[1] === 0xff) codec = 'utf-16be';
+    if (encoding === 2) codec = 'utf-16be';
+    return new TextDecoder(codec).decode(data).replace(/^\uFEFF/, '').replace(/\0.*$/s, '').trim();
+  };
+  const readTags = async file => {
+    const data = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
+    if (data.length < 10 || data[0] !== 73 || data[1] !== 68 || data[2] !== 51 ||
+        ![3, 4].includes(data[3]) || (data[5] & 0x80) !== 0) return {};
+    const size = ((data[6] & 127) << 21) | ((data[7] & 127) << 14) | ((data[8] & 127) << 7) | (data[9] & 127);
+    const end = Math.min(data.length, size + 10);
+    let offset = 10;
+    if (data[5] & 0x40) return {};
+    const tags = {};
+    while (offset + 10 <= end) {
+      const id = String.fromCharCode(...data.subarray(offset, offset + 4));
+      if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const sizeBytes = data.subarray(offset + 4, offset + 8);
+      const length = data[3] === 4
+        ? ((sizeBytes[0] & 127) << 21) | ((sizeBytes[1] & 127) << 14) | ((sizeBytes[2] & 127) << 7) | (sizeBytes[3] & 127)
+        : new DataView(sizeBytes.buffer, sizeBytes.byteOffset, 4).getUint32(0);
+      if (!length || offset + 10 + length > end) break;
+      if ((id === 'TIT2' || id === 'TPE1') && data[offset + 8] === 0 && data[offset + 9] === 0) {
+        tags[id] = decodeText(data.subarray(offset + 10, offset + 10 + length));
+      }
+      offset += 10 + length;
+    }
+    return tags;
+  };
+  const clearArtwork = () => {
+    $('artwork').hidden = true;
+    $('artwork').removeAttribute('src');
+    $('art-placeholder').hidden = false;
+    if (artworkUrl) URL.revokeObjectURL(artworkUrl);
+    artworkUrl = '';
+  };
+  const readArtwork = async file => {
+    const header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+    if (header.length < 10 || header[0] !== 73 || header[1] !== 68 || header[2] !== 51 ||
+        ![3, 4].includes(header[3]) || (header[5] & 0xc0)) return null;
+    const tagSize = ((header[6] & 127) << 21) | ((header[7] & 127) << 14) | ((header[8] & 127) << 7) | (header[9] & 127);
+    const data = new Uint8Array(await file.slice(0, Math.min(tagSize + 10, 5 * 1024 * 1024)).arrayBuffer());
+    let offset = 10;
+    while (offset + 10 <= data.length) {
+      const id = String.fromCharCode(...data.subarray(offset, offset + 4));
+      if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const bytes = data.subarray(offset + 4, offset + 8);
+      const length = header[3] === 4
+        ? ((bytes[0] & 127) << 21) | ((bytes[1] & 127) << 14) | ((bytes[2] & 127) << 7) | (bytes[3] & 127)
+        : new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0);
+      const start = offset + 10;
+      const end = start + length;
+      if (!length || end > data.length) break;
+      if (id === 'APIC' && data[offset + 8] === 0 && data[offset + 9] === 0) {
+        const encoding = data[start];
+        let mimeEnd = start + 1;
+        while (mimeEnd < end && data[mimeEnd] !== 0) mimeEnd++;
+        const mime = new TextDecoder('ascii').decode(data.subarray(start + 1, mimeEnd)).toLowerCase();
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime) || mimeEnd + 2 >= end) return null;
+        let imageStart = mimeEnd + 2;
+        if (encoding === 1 || encoding === 2) {
+          while (imageStart + 1 < end && (data[imageStart] !== 0 || data[imageStart + 1] !== 0)) imageStart += 2;
+          imageStart += 2;
+        } else {
+          while (imageStart < end && data[imageStart] !== 0) imageStart++;
+          imageStart++;
+        }
+        return imageStart < end ? new Blob([data.subarray(imageStart, end)], { type:mime }) : null;
+      }
+      offset = end;
+    }
+    return null;
+  };
+  const scan = async () => {
+    const generation = ++scanGeneration;
+    scanning = true;
+    $('rescan').disabled = true;
+    $('add-folder').disabled = true;
+    status('Scanning folders…');
+    const found = [];
+    const errors = [];
+    const walk = async (folder, directory, path) => {
+      for await (const [name, handle] of directory.entries()) {
+        const relative = path ? `${path}/${name}` : name;
+        if (handle.kind === 'directory') {
+          try {
+            await walk(folder, handle, relative);
+          } catch (error) {
+            console.error('[zodiac] Could not scan subfolder:', error);
+            errors.push(relative);
+          }
+        } else if (handle.kind === 'file' && /\.mp3$/i.test(name)) {
+          let tags = {};
+          try {
+            tags = await readTags(await handle.getFile());
+          } catch (error) {
+            console.warn('[zodiac] Could not read file metadata:', error);
+            errors.push(relative);
+          }
+          found.push({ key:`${folder.id}:${relative}`, handle, title:tags.TIT2 || name.replace(/\.mp3$/i, ''), artist:tags.TPE1 || '' });
+        }
+      }
+    };
+    for (const folder of folders) {
+      try {
+        folder.needsPermission = await folder.handle.queryPermission({ mode:'read' }) !== 'granted';
+        if (!folder.needsPermission) await walk(folder, folder.handle, '');
+      } catch (error) {
+        console.error('[zodiac] Could not scan folder:', error);
+        errors.push(folder.handle.name);
+      }
+    }
+    if (generation !== scanGeneration) return;
+    tracks = found.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity:'base' }));
+    if (currentKey && !tracks.some(track => track.key === currentKey)) {
+      playGeneration++;
+      audio.pause();
+      currentKey = '';
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = '';
+      clearArtwork();
+      audio.removeAttribute('src');
+      audio.load();
+      post('local-cleared');
+    }
+    if (shuffle) resetShuffle();
+    scanning = false;
+    $('rescan').disabled = false;
+    $('add-folder').disabled = false;
+    renderFolders();
+    renderTracks();
+    renderPlayer();
+    const needsPermission = folders.some(folder => folder.needsPermission);
+    status(errors.length ? `Could not read ${errors.length} item(s). Check folder access and rescan.` :
+      needsPermission ? 'Reconnect folders to scan their songs.' : `${tracks.length} local song${tracks.length === 1 ? '' : 's'}.`);
+  };
+  const resetShuffle = () => {
+    shuffleOrder = tracks.map(track => track.key).filter(key => key !== currentKey);
+    for (let i = shuffleOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffleOrder[i], shuffleOrder[j]] = [shuffleOrder[j], shuffleOrder[i]];
+    }
+    shuffleIndex = -1;
+    if (tracks.some(track => track.key === currentKey)) {
+      shuffleOrder.unshift(currentKey);
+      shuffleIndex = 0;
+    }
+  };
+  const playTrack = async (track, preserveShuffle = false) => {
+    const generation = ++playGeneration;
+    try {
+      const file = await track.handle.getFile();
+      if (generation !== playGeneration) return;
+      if (!tracks.some(item => item.key === track.key)) {
+        status(`Could not play ${track.title}: the song is no longer in the library.`);
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      audio.pause();
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      clearArtwork();
+      currentUrl = url;
+      currentKey = track.key;
+      if (shuffle && !preserveShuffle) resetShuffle();
+      audio.src = url;
+      renderTracks();
+      renderPlayer();
+      await audio.play();
+      readArtwork(file).then(artwork => {
+        if (!artwork || generation !== playGeneration) return;
+        artworkUrl = URL.createObjectURL(artwork);
+        $('artwork').src = artworkUrl;
+        $('artwork').hidden = false;
+        $('art-placeholder').hidden = true;
+      }).catch(error => console.warn('[zodiac] Could not read local artwork:', error));
+    } catch (error) {
+      console.error('[zodiac] Could not play local file:', error);
+      status(`Could not play ${track.title}: ${error.message}`);
+    }
+  };
+  const move = (direction, ended = false) => {
+    const index = tracks.findIndex(track => track.key === currentKey);
+    if (index < 0) return;
+    if (ended && repeat === 'one') {
+      playTrack(tracks[index], true);
+      return;
+    }
+    if (shuffle) {
+      let next = shuffleIndex + direction;
+      if (next >= shuffleOrder.length && repeat === 'all') {
+        resetShuffle();
+        next = shuffleOrder.length > 1 ? 1 : 0;
+      }
+      if (next < 0 || next >= shuffleOrder.length) return;
+      const track = tracks.find(item => item.key === shuffleOrder[next]);
+      if (track) {
+        shuffleIndex = next;
+        playTrack(track, true);
+      }
+      return;
+    }
+    let next = index + direction;
+    if (repeat === 'all') next = (next + tracks.length) % tracks.length;
+    if (next >= 0 && next < tracks.length) playTrack(tracks[next], true);
+  };
+  $('soundcloud').addEventListener('click', () => post('show-soundcloud'));
+  $('add-folder').addEventListener('click', async () => {
+    try {
+      const handle = await window.showDirectoryPicker({ mode:'read' });
+      for (const folder of folders) {
+        if (await handle.isSameEntry(folder.handle)) {
+          status('That folder is already in your library.');
+          return;
+        }
+      }
+      const folder = { id:crypto.randomUUID(), handle };
+      await storeOperation('readwrite', store => store.put(folder));
+      folders.push(folder);
+      await scan();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      console.error('[zodiac] Could not add folder:', error);
+      status(`Could not add folder: ${error.message}`);
+    }
+  });
+  $('rescan').addEventListener('click', () => { if (!scanning) scan(); });
+  $('search').addEventListener('input', renderTracks);
+  $('shuffle').addEventListener('click', () => {
+    shuffle = !shuffle;
+    if (shuffle) resetShuffle();
+    renderPlayer();
+  });
+  $('repeat').addEventListener('click', () => {
+    repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+    renderPlayer();
+  });
+  $('play').addEventListener('click', async () => {
+    try {
+      if (audio.paused) await audio.play(); else audio.pause();
+    } catch (error) {
+      console.error('[zodiac] Could not resume local playback:', error);
+      status(`Could not resume playback: ${error.message}`);
+    }
+  });
+  $('previous').addEventListener('click', () => move(-1));
+  $('next').addEventListener('click', () => move(1));
+  $('seek').addEventListener('input', event => { audio.currentTime = Number(event.target.value); });
+  $('volume').addEventListener('input', event => {
+    audio.volume = Number(event.target.value) / 100;
+    audio.muted = false;
+    renderPlayer();
+  });
+  $('mute').addEventListener('click', () => { audio.muted = !audio.muted; renderPlayer(); });
+  $('artwork').addEventListener('error', clearArtwork);
+  audio.addEventListener('play', () => { post('local-playing'); renderPlayer(); });
+  for (const event of ['pause', 'timeupdate', 'durationchange']) audio.addEventListener(event, renderPlayer);
+  audio.addEventListener('ended', () => move(1, true));
+  audio.addEventListener('error', () => {
+    if (audio.error) status('Could not decode this MP3 file.');
+  });
+  window.__zcloudSetView = (compact, localPlayer) => {
+    document.body.dataset.compact = String(compact);
+    document.body.dataset.localPlayer = String(localPlayer);
+  };
+  window.__zcloudSetAccent = color => { document.documentElement.style.setProperty('--accent', color); };
+  window.__zcloudPauseLocal = () => audio.pause();
+  renderTracks();
+  renderPlayer();
+  (async () => {
+    if (!window.showDirectoryPicker || !window.indexedDB) {
+      $('add-folder').disabled = true;
+      $('rescan').disabled = true;
+      status('This WebView2 version does not support local folder access.');
+      return;
+    }
+    try {
+      db = await openDatabase();
+      folders = await storeOperation('readonly', store => store.getAll());
+      await scan();
+    } catch (error) {
+      console.error('[zodiac] Could not restore local folders:', error);
+      $('add-folder').disabled = true;
+      $('rescan').disabled = true;
+      status(`Could not open the local library: ${error.message}`);
+    }
+  })();
+  post('local-ready');
+})();
+</script>
+</body>
+</html>

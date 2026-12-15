@@ -1,6 +1,6 @@
 [package]
-name = "zcloud"
-version = "0.1.17"
+name = "zodiac"
+version = "0.1.18"
 edition = "2021"
 description = "A Windows SoundCloud desktop client with WebView2 request blocking"
 license = "MIT"
@@ -34,7 +34,7 @@ winit = { version = "0.30", optional = true }
 wry = { version = "0.57", default-features = false, features = ["os-webview"], optional = true }
 
 [[bin]]
-name = "zcloud"
+name = "zodiac"
 path = "src/main.rs"
 required-features = ["desktop"]
 

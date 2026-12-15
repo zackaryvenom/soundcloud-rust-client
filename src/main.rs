@@ -5,7 +5,7 @@ mod desktop {
     use std::{
         error::Error,
         fs,
-        path::PathBuf,
+        path::{Path, PathBuf},
         sync::{
             atomic::{AtomicBool, AtomicUsize, Ordering},
             mpsc::{self, Receiver, Sender},
@@ -47,10 +47,14 @@ mod desktop {
         event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
         window::{Icon, Window, WindowId},
     };
-    use wry::{Rect, WebView, WebViewBuilder, WebViewExtWindows};
-    use zcloud::{build_filter_engine, should_block};
+    use wry::{Rect, WebContext, WebView, WebViewBuilder, WebViewExtWindows};
+    use zodiac::{build_filter_engine, should_block};
 
     const SOUNDCLOUD_URL: &str = "https://soundcloud.com/";
+    const SOUNDCLOUD_HOME_URL: &str = "https://soundcloud.com/discover";
+    const LOCAL_FILES_URL: &str = "zcloudfiles://localhost/";
+    const LOCAL_FILES_ORIGIN: &str = "http://zcloudfiles.localhost/";
+    const LOCAL_FILES_HTML: &str = include_str!("local_files.html");
     const DISCORD_APPLICATION_ID: &str = "1090770350251458592";
     const FILTER_LIST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
     const APP_ICON_PNG: &[u8] = include_bytes!("../assets/zcloud.png");
@@ -115,6 +119,23 @@ mod desktop {
         DiscordRichPresence { enabled: bool },
         #[serde(rename = "trackUpdate")]
         TrackUpdate { track: PlaybackTrack },
+        #[serde(rename = "openLocalFiles")]
+        OpenLocalFiles,
+        #[serde(rename = "soundCloudPlaying")]
+        SoundCloudPlaying,
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(tag = "type")]
+    enum LocalFilesMessage {
+        #[serde(rename = "show-soundcloud")]
+        ShowSoundCloud,
+        #[serde(rename = "local-playing")]
+        Playing,
+        #[serde(rename = "local-cleared")]
+        Cleared,
+        #[serde(rename = "local-ready")]
+        Ready,
     }
 
     #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
@@ -377,7 +398,7 @@ mod desktop {
             }
         }
     } catch (error) {
-        console.warn('[zCloud] Could not restore theme preferences:', error);
+        console.warn('[zodiac] Could not restore theme preferences:', error);
     }
     settings.theme = 'riot-static';
     const saveUiPreferences = () => {
@@ -387,7 +408,7 @@ mod desktop {
                 accent_color: settings.accent_color
             }));
         } catch (error) {
-            console.warn('[zCloud] Could not save theme preferences:', error);
+            console.warn('[zodiac] Could not save theme preferences:', error);
         }
     };
 
@@ -400,7 +421,7 @@ mod desktop {
         if (typeof window.__RUSTCLOUD_SHUFFLE_NOTIFY__ === 'function') {
             window.__RUSTCLOUD_SHUFFLE_NOTIFY__(message);
         } else {
-            console.info(`[zCloud] ${message}`);
+            console.info(`[zodiac] ${message}`);
         }
     };
 
@@ -411,7 +432,7 @@ mod desktop {
             try {
                 window[key].push([[], {}, candidate => { runtime = candidate; }]);
             } catch (error) {
-                console.warn('[zCloud] Could not inspect SoundCloud modules:', error);
+                console.warn('[zodiac] Could not inspect SoundCloud modules:', error);
             }
             if (runtime && runtime.c) return runtime;
         }
@@ -425,7 +446,7 @@ mod desktop {
                     [moduleId]: (_module, _exports, require) => { runtime = require; }
                 }, [[moduleId]]]);
             } catch (error) {
-                console.warn('[zCloud] Could not inspect SoundCloud modules:', error);
+                console.warn('[zodiac] Could not inspect SoundCloud modules:', error);
             }
             if (runtime && runtime.c) return runtime;
         }
@@ -542,7 +563,7 @@ mod desktop {
                 const loadedQueue = controller.getQueue();
                 showShuffleStatus(`Loaded ${loadedQueue ? loadedQueue.length : 'all'} tracks. Shuffling now.`);
             } catch (error) {
-                console.warn('[zCloud] Full-playlist shuffle could not load every track:', error);
+                console.warn('[zodiac] Full-playlist shuffle could not load every track:', error);
                 showShuffleStatus('Could not load every track; shuffling the tracks currently loaded.');
             } finally {
                 shuffleLoading = false;
@@ -1087,10 +1108,132 @@ mod desktop {
                     background-size:100% 100%,320px 320px;
                     background-blend-mode:soft-light,soft-light;
                 }
+                :host([data-theme="riot-static"]) {
+                    --station-ink:#f0f0f2; --station-muted:#92939d;
+                    --station-line:#292a30;
+                    --station-font:"Segoe UI",system-ui,sans-serif;
+                }
+                :host([data-theme="riot-static"]) #station-masthead,
+                :host([data-theme="riot-static"]) #station-onair { display:none; }
+                :host([data-theme="riot-static"]) #library-panel,
+                :host([data-theme="riot-static"]) #library-panel.open {
+                    inset:0 auto var(--station-player-height,76px) 0;
+                    width:215px; gap:12px; padding:24px 13px 15px;
+                    border-right:1px solid #22232a; background:#111116;
+                    background-image:none; box-shadow:none;
+                }
+                :host([data-theme="riot-static"]) .library-header {
+                    padding:0 10px 15px; border:0;
+                }
+                :host([data-theme="riot-static"]) .library-header h2 {
+                    font:700 17px/1 var(--station-font); letter-spacing:.25em;
+                    text-transform:uppercase;
+                }
+                :host([data-theme="riot-static"]) .library-header .eyebrow { display:none; }
+                :host([data-theme="riot-static"]) #library-refresh {
+                    border:0; border-radius:6px; color:#a6a7af;
+                }
+                :host([data-theme="riot-static"]) #station-nav { gap:3px; }
+                :host([data-theme="riot-static"]) .station-nav-link {
+                    justify-content:flex-start; gap:11px; padding:10px 12px;
+                    border:0; border-radius:6px; color:#a6a7af;
+                    font:600 12px/1.2 var(--station-font); letter-spacing:0;
+                    text-transform:none; background:transparent; width:100%; text-align:left;
+                }
+                :host([data-theme="riot-static"]) .station-nav-link:hover {
+                    color:#fff; background:#202127;
+                }
+                :host([data-theme="riot-static"]) .station-nav-link[aria-current="page"] {
+                    color:#f7f7f7;
+                    background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));
+                    box-shadow:inset 2px 0 var(--accent);
+                }
+                :host([data-theme="riot-static"]) .station-nav-link[aria-current="page"] .station-nav-count {
+                    color:var(--accent);
+                }
+                :host([data-theme="riot-static"]) .station-nav-count {
+                    order:-1; width:17px; color:inherit; font-size:16px; text-align:center;
+                }
+                :host([data-theme="riot-static"]) #library-search {
+                    padding:9px 10px; border:1px solid #303138; border-radius:6px;
+                    background:#191a20; font:12px var(--station-font);
+                }
+                :host([data-theme="riot-static"]) .library-group-title {
+                    color:#92939d; font:700 10px/1 var(--station-font); letter-spacing:.1em;
+                }
+                :host([data-theme="riot-static"]) .library-item-row {
+                    border:0; border-radius:6px; background:transparent;
+                }
+                :host([data-theme="riot-static"]) .library-item,
+                :host([data-theme="riot-static"]) .library-item-title {
+                    color:#d5d5da; font:600 11px/1.3 var(--station-font); text-transform:none;
+                }
+                :host([data-theme="riot-static"]) .library-item img,
+                :host([data-theme="riot-static"]) .library-art-placeholder {
+                    width:32px; height:32px; border:0; border-radius:4px;
+                }
+                :host([data-theme="riot-static"]) .library-pin { border-radius:50%; }
+                :host([data-theme="riot-static"]) .station-sidebar-foot {
+                    display:block; padding:10px 0 0; border-top:1px solid #292a30;
+                }
+                #station-settings {
+                    width:100%; padding:10px 12px; border:0; border-radius:6px;
+                    color:#a6a7af; background:transparent; text-align:left;
+                    font:600 12px/1.2 var(--station-font); cursor:pointer;
+                }
+                #station-settings:hover { color:#fff; background:#202127; }
+                :host([data-theme="riot-static"]) #station-center-header {
+                    top:0; right:0; left:215px; height:65px; padding:0 32px;
+                    grid-template-columns:1fr minmax(180px,340px) 1fr;
+                    gap:20px; border-bottom:1px solid #1d1e24;
+                    background:#0e0f14; background-image:none;
+                }
+                :host([data-theme="riot-static"]) .station-center-heading {
+                    color:#85858f; font:12px var(--station-font);
+                }
+                :host([data-theme="riot-static"]) .station-center-heading .eyebrow,
+                :host([data-theme="riot-static"]) .station-issue-stamp { display:none; }
+                :host([data-theme="riot-static"]) .station-center-title {
+                    font:400 12px/1.2 var(--station-font); color:#85858f;
+                    letter-spacing:0; text-transform:none; white-space:nowrap;
+                }
+                :host([data-theme="riot-static"]) #station-search-form {
+                    width:100%; min-width:0; height:36px;
+                    border:1px solid #292a30; border-radius:7px; background:#191a20;
+                }
+                :host([data-theme="riot-static"]) #station-search-form:focus-within {
+                    border-color:color-mix(in srgb,var(--accent) 75%,#292a30);
+                    box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent);
+                }
+                :host([data-theme="riot-static"]) #station-search {
+                    padding:0 12px; font:12px var(--station-font); letter-spacing:0;
+                }
+                :host([data-theme="riot-static"]) #station-search-form button {
+                    padding:0 12px; border-left:1px solid #303138;
+                    font:600 11px var(--station-font); letter-spacing:0; text-transform:none;
+                }
+                @media (max-width:720px) {
+                    :host([data-theme="riot-static"]) #station-center-header {
+                        left:0; padding:0 16px 0 100px; grid-template-columns:minmax(0,1fr);
+                    }
+                    :host([data-theme="riot-static"]) .station-center-heading { display:none; }
+                    :host([data-theme="riot-static"]) #library-launcher {
+                        display:flex!important; top:15px; left:12px; padding:8px 10px;
+                        border-radius:6px; background:#191a20; box-shadow:none;
+                    }
+                    :host([data-theme="riot-static"]) #library-panel,
+                    :host([data-theme="riot-static"]) #library-panel.open {
+                        inset:0 auto var(--station-player-height,76px) 0;
+                        width:min(320px,calc(100vw - 24px)); transform:translateX(-105%);
+                        z-index:3; box-shadow:20px 0 60px #0006;
+                    }
+                    :host([data-theme="riot-static"]) #library-panel.open { transform:translateX(0); }
+                    :host([data-theme="riot-static"]) #library-close { display:block; }
+                }
             </style>
             <header id="station-masthead">
                 <div class="station-brand">
-                    <div class="station-brand-name">z <span class="station-brand-mark">/</span> Cloud</div>
+                    <div class="station-brand-name">zodiac</div>
                     <div class="station-brand-note">Independent signal<br>Sound archive · 07</div>
                 </div>
                 <div class="station-frequency"><strong>Transmission 89.4</strong>Underground rotation · Vol. 07</div>
@@ -1099,10 +1242,9 @@ mod desktop {
             <header id="station-center-header">
                 <div class="station-center-heading">
                     <p class="eyebrow">02 / Listening room</p>
-                    <h1 class="station-center-title">The <span>signal</span></h1>
                 </div>
                 <form id="station-search-form" action="https://soundcloud.com/search" method="get">
-                    <input id="station-search" name="q" type="search" placeholder="Search the archive" aria-label="Search SoundCloud">
+                    <input id="station-search" name="q" type="search" placeholder="Search SoundCloud" aria-label="Search SoundCloud">
                     <button type="submit">Search</button>
                 </form>
                 <div class="station-issue-stamp">Issue<br>07 · 2026</div>
@@ -1112,7 +1254,7 @@ mod desktop {
             </button>
             <aside id="library-panel" aria-label="Playlist library">
                 <div class="library-header">
-                    <div><p class="eyebrow">01 / Collection</p><h2>The crate</h2></div>
+                    <div><p class="eyebrow">Collection</p><h2>zodiac</h2></div>
                     <div class="library-actions">
                         <button class="library-action" id="library-refresh" aria-label="Refresh playlists" title="Refresh">↻</button>
                         <button class="library-action" id="library-close" aria-label="Close library">×</button>
@@ -1120,19 +1262,22 @@ mod desktop {
                 </div>
                 <nav id="station-nav" aria-label="Station navigation">
                     <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream">
-                        Signal feed <span class="station-nav-count">01</span>
+                        Following <span class="station-nav-count">⌂</span>
                     </a>
                     <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">
-                        Discover <span class="station-nav-count">→</span>
+                        Home <span class="station-nav-count">◈</span>
                     </a>
                     <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes">
-                        Liked records <span class="station-nav-count">♪</span>
+                        Liked tracks <span class="station-nav-count">♡</span>
                     </a>
+                    <button class="station-nav-link" id="station-local-files" type="button">
+                        Local files <span class="station-nav-count">♫</span>
+                    </button>
                 </nav>
                 <input id="library-search" type="search" placeholder="Find a playlist" aria-label="Search playlists">
                 <p id="library-status" role="status" aria-live="polite"></p>
                 <div id="playlist-items"><div class="library-empty">Press refresh to load your playlists.</div></div>
-                <div class="station-sidebar-foot">Local station log<br>Keep the signal alive</div>
+                <div class="station-sidebar-foot"><button id="station-settings" type="button">⚙ &nbsp; Settings</button></div>
             </aside>
             <aside id="station-onair" aria-label="Currently playing">
                 <div class="station-onair-heading">On air <span id="station-play-state">● standby</span></div>
@@ -1160,12 +1305,12 @@ mod desktop {
             </aside>
             <div id="scrim"></div>
             <div id="navigation-transition" aria-hidden="true"></div>
-            <aside id="panel" role="dialog" aria-modal="true" aria-label="zCloud settings">
+            <aside id="panel" role="dialog" aria-modal="true" aria-label="zodiac settings">
                 <div class="topline">
                     <div><p class="eyebrow">Personalize</p><h1>Settings</h1></div>
                     <button id="close" aria-label="Close settings">×</button>
                 </div>
-                <p class="intro">Make zCloud feel like yours. Your choices are saved on this device.</p>
+                <p class="intro">Make zodiac feel like yours. Your choices are saved on this device.</p>
                 <p class="section-label">Protection</p>
                 <div class="card row">
                     <div>
@@ -1292,9 +1437,15 @@ mod desktop {
         const libraryClose = root.getElementById('library-close');
         const libraryRefresh = root.getElementById('library-refresh');
         const librarySearch = root.getElementById('library-search');
+        const stationSearch = root.getElementById('station-search');
+        for (const input of [stationSearch, librarySearch]) {
+            for (const type of ['keydown', 'keypress', 'keyup']) {
+                input.addEventListener(type, event => event.stopPropagation());
+            }
+        }
         const libraryStatus = root.getElementById('library-status');
         const playlistItemsElement = root.getElementById('playlist-items');
-        const stationNavLinks = [...root.querySelectorAll('.station-nav-link')];
+        const stationNavLinks = [...root.querySelectorAll('.station-nav-link[data-station-route]')];
         const stationPlayState = root.getElementById('station-play-state');
         const stationArtwork = root.getElementById('station-artwork');
         const stationArtPlaceholder = root.getElementById('station-art-placeholder');
@@ -1401,16 +1552,6 @@ mod desktop {
                 z-index:2147483000!important;
                 border-top:2px solid #e8e5dc!important;
                 box-shadow:0 -8px 26px #0008!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .playControls .playbackSoundBadge {
-                display:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .playControls .playbackSoundBadge__actions,
-            :root[data-rustcloud-theme="riot-static"] body .playControls .playControls__queue,
-            :root[data-rustcloud-theme="riot-static"] body .playControls .playControls__queueButton,
-            :root[data-rustcloud-theme="riot-static"] body .playControls .sc-button-like,
-            :root[data-rustcloud-theme="riot-static"] body .playControls .sc-button-follow {
-                display:none!important;
             }
             @media (max-width:1100px) {
                 :root[data-rustcloud-theme="riot-static"] body {
@@ -1686,776 +1827,6 @@ mod desktop {
             :root[data-rustcloud-theme] body .userStream__item:hover {
                 box-shadow:none!important;
             }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .lazyLoadingList__list {
-                counter-reset:rustcloud-editorial-section;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item {
-                counter-increment:rustcloud-editorial-section;
-                width:100%!important;
-                margin:0 0 28px!important;
-                padding-top:14px!important;
-                border-top:1px solid var(--rustcloud-text)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .mixedSelectionModule__title {
-                margin:0 0 12px!important;
-                padding-bottom:9px!important;
-                border-bottom:1px dashed var(--rustcloud-edge)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .mixedSelectionModule__titleText {
-                font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif!important;
-                font-size:clamp(17px,1.7vw,25px)!important;
-                font-weight:900!important;
-                letter-spacing:-.04em!important;
-                text-transform:uppercase!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .mixedSelectionModule__titleText::before {
-                margin-right:8px;
-                color:var(--rustcloud-accent);
-                content:counter(rustcloud-editorial-section,decimal-leading-zero) " /";
-                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.14em;
-                vertical-align:middle;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child {
-                container-type:inline-size;
-                container-name:rustcloud-cover;
-                padding-top:18px!important;
-                border-top:1px solid var(--rustcloud-text)!important;
-                background:linear-gradient(110deg,#ffffff08,transparent 54%);
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanel {
-                align-items:stretch!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child {
-                flex:0 0 38%!important;
-                width:38%!important;
-                padding:8px!important;
-                border:1px solid var(--rustcloud-text)!important;
-                background:linear-gradient(145deg,#ffffff0d,#00000024)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) {
-                flex:0 0 14%!important;
-                width:14%!important;
-                align-self:end!important;
-                padding-bottom:8px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile {
-                display:flex!important;
-                width:100%!important;
-                flex-direction:column!important;
-                align-items:stretch!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork {
-                position:relative!important;
-                overflow:hidden!important;
-                width:100%!important;
-                height:auto!important;
-                padding:0!important;
-                aspect-ratio:1!important;
-                min-height:0!important;
-                flex:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artworkLink,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__image {
-                position:absolute!important;
-                inset:0!important;
-                width:100%!important;
-                height:100%!important;
-                object-fit:cover!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__description {
-                width:100%!important;
-                min-width:0!important;
-                padding-top:10px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__heading {
-                overflow:visible!important;
-                color:var(--rustcloud-text)!important;
-                font-size:clamp(19px,2vw,30px)!important;
-                font-weight:900!important;
-                line-height:1!important;
-                text-overflow:initial!important;
-                white-space:normal!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList {
-                counter-reset:rustcloud-cut;
-                margin-top:10px!important;
-                border-top:1px solid var(--rustcloud-text)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList__item {
-                counter-increment:rustcloud-cut;
-                min-height:52px!important;
-                padding-left:34px!important;
-                border-bottom:1px dashed var(--rustcloud-edge)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList__item::before {
-                position:absolute;
-                top:50%;
-                left:8px;
-                z-index:1;
-                color:var(--rustcloud-accent);
-                content:counter(rustcloud-cut,decimal-leading-zero);
-                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                transform:translateY(-50%);
-            }
-            @container rustcloud-cover (max-width:500px) {
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanelSlide:first-child {
-                    flex-basis:70%!important;
-                    width:70%!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanelSlide:not(:first-child) {
-                    flex-basis:50%!important;
-                    width:50%!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanelSlide:first-child .playableTile__artwork {
-                    width:min(100%,125px)!important;
-                    height:125px!important;
-                    align-self:flex-start!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanelSlide:first-child .playableTile__heading {
-                    font-size:18px!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanelSlide:first-child .playableTile__description {
-                    padding-top:6px!important;
-                }
-            }
-            @container rustcloud-cover (min-width:501px) {
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .mixedSelectionGallery,
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__slider,
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPeekContainer,
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .tileGallery__sliderPanel {
-                    height:auto!important;
-                    max-height:none!important;
-                }
-            }
-            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
-            .l-sidebar-right {
-                display:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
-            .l-main {
-                width:100%!important;
-                margin-right:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
-            #content {
-                margin-top:-46px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
-            .l-content,
-            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection)
-            .modular-home-mixed-selection {
-                width:100%!important;
-                max-width:1100px!important;
-                margin-right:auto!important;
-                margin-left:auto!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child {
-                padding-top:0!important;
-                margin-bottom:16px!important;
-                border-top:0!important;
-                background:transparent!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .mixedSelectionModule__title {
-                margin:0 0 10px!important;
-                padding:0 0 8px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .mixedSelectionModule__titleText {
-                font-size:0!important;
-                letter-spacing:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .mixedSelectionModule__titleText::before {
-                margin:0 12px 0 0;
-                color:var(--rustcloud-muted);
-                content:"COVER STORY";
-                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.18em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .mixedSelectionModule__titleText::after {
-                color:var(--rustcloud-accent);
-                content:"01 / LEAD TRANSMISSION";
-                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.14em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .mixedSelectionGallery,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__slider,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPeekContainer {
-                width:100%!important;
-                height:auto!important;
-                max-height:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__slider {
-                overflow:hidden!important;
-                padding:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanel {
-                display:flex!important;
-                width:100%!important;
-                height:auto!important;
-                max-height:none!important;
-                align-items:stretch!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:empty {
-                display:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) {
-                position:relative!important;
-                display:block!important;
-                flex:0 0 100%!important;
-                width:100%!important;
-                min-width:0!important;
-                height:auto!important;
-                padding:0!important;
-                border:1px solid var(--rustcloud-muted)!important;
-                outline:1px dashed var(--rustcloud-edge);
-                outline-offset:3px;
-                background:var(--rustcloud-page)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile {
-                position:relative!important;
-                display:grid!important;
-                width:100%!important;
-                min-height:335px!important;
-                margin:0!important;
-                grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr)!important;
-                align-items:stretch!important;
-                background:linear-gradient(110deg,#ffffff08,transparent 60%)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork {
-                position:relative!important;
-                grid-row:1!important;
-                grid-column:1!important;
-                overflow:hidden!important;
-                width:100%!important;
-                height:auto!important;
-                min-height:335px!important;
-                padding:0!important;
-                border-right:1px solid var(--rustcloud-muted)!important;
-                flex:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artworkLink,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__image,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artworkLink,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image {
-                position:absolute!important;
-                inset:0!important;
-                width:100%!important;
-                height:100%!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__image .image,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image .image {
-                filter:grayscale(.88) contrast(1.2) brightness(.92)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__image::after,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__image::after {
-                position:absolute;
-                inset:0;
-                z-index:1;
-                content:"";
-                background:repeating-radial-gradient(
-                    circle at 40% 42%,#e8e5dc 0 1px,transparent 1px 5px
-                );
-                mix-blend-mode:screen;
-                opacity:.18;
-                pointer-events:none;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::before,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::after,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::before,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::after {
-                position:absolute;
-                z-index:3;
-                color:var(--rustcloud-accent);
-                background:#10110fe8;
-                font:800 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.15em;
-                pointer-events:none;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::before,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::before {
-                top:14px;
-                left:14px;
-                padding:6px 8px;
-                border:1px solid var(--rustcloud-accent);
-                content:"ARCHIVE COPY · 07";
-                transform:rotate(-3deg);
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__artwork::after,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__artwork::after {
-                right:14px;
-                bottom:13px;
-                color:var(--rustcloud-text);
-                background:transparent;
-                content:"R/C—07   •   001";
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__description,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description {
-                display:flex!important;
-                grid-row:1!important;
-                grid-column:2!important;
-                min-width:0!important;
-                flex-direction:column!important;
-                justify-content:center!important;
-                margin:0!important;
-                padding:24px clamp(18px,3vw,35px)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__description::before,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description::before {
-                margin-bottom:21px;
-                padding-bottom:10px;
-                border-bottom:1px dashed var(--rustcloud-edge);
-                color:var(--rustcloud-accent);
-                content:"SIGNAL REPORT  /  RIOT STATIC · 2026";
-                font:800 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.16em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__heading,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__heading {
-                display:block!important;
-                overflow:visible!important;
-                color:var(--rustcloud-text)!important;
-                font:900 clamp(31px,3.8vw,55px)/.9 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
-                letter-spacing:-.065em!important;
-                text-overflow:initial!important;
-                text-transform:uppercase!important;
-                white-space:normal!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__heading::before,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__heading::before {
-                display:block;
-                margin:0 0 10px;
-                color:var(--rustcloud-muted);
-                content:"NOW IN ROTATION · FEATURED PLAYLIST";
-                font:800 10px/1.2 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.18em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__usernameHeadingContainer,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__usernameHeadingContainer {
-                margin-top:8px!important;
-                color:var(--rustcloud-muted)!important;
-                font:700 13px/1.4 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
-                letter-spacing:.04em!important;
-                text-transform:uppercase!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__description::after,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__description::after {
-                max-width:390px;
-                margin:15px 0 19px;
-                color:var(--rustcloud-muted);
-                content:"A featured selection from your SoundCloud Discover feed.";
-                font:12px/1.55 var(--rustcloud-font);
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton {
-                z-index:4!important;
-                opacity:1!important;
-                visibility:visible!important;
-                right:auto!important;
-                bottom:22px!important;
-                left:calc(100% + 24px)!important;
-                width:auto!important;
-                height:auto!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton .sc-button-play,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton .sc-button-play {
-                display:inline-flex!important;
-                width:auto!important;
-                height:36px!important;
-                align-items:center!important;
-                gap:8px!important;
-                padding:0 13px!important;
-                border:1px solid var(--rustcloud-accent)!important;
-                border-radius:0!important;
-                color:#111!important;
-                background:var(--rustcloud-accent)!important;
-                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
-                letter-spacing:.1em!important;
-                text-transform:uppercase!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:first-child .playableTile__playButton .sc-button-play::after,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:first-child
-            .tileGallery__sliderPanelSlide:not(:first-child) .playableTile__playButton .sc-button-play::after {
-                content:"TUNE IN";
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2) {
-                margin-bottom:16px!important;
-                padding-top:0!important;
-                border-top:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .mixedSelectionModule__title {
-                margin:0 0 10px!important;
-                padding:0 0 8px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .mixedSelectionModule__titleText {
-                font-size:0!important;
-                letter-spacing:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .mixedSelectionModule__titleText::before {
-                margin:0 12px 0 0;
-                color:var(--rustcloud-muted);
-                content:"THE CUT LIST";
-                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.18em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .mixedSelectionModule__titleText::after {
-                color:var(--rustcloud-accent);
-                content:"02—05 / FROM THE WIRE";
-                font:800 10px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.14em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .mixedSelectionGallery {
-                width:100%!important;
-                height:auto!important;
-                margin-top:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__slider,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPeekContainer {
-                width:100%!important;
-                height:auto!important;
-                max-height:none!important;
-                overflow:visible!important;
-                padding:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPanel {
-                display:grid!important;
-                width:100%!important;
-                height:auto!important;
-                max-height:none!important;
-                grid-template-columns:repeat(2,minmax(0,1fr))!important;
-                gap:0 22px!important;
-                align-items:stretch!important;
-                transform:none!important;
-                counter-reset:rustcloud-editorial-cut;
-                border-top:1px solid var(--rustcloud-edge);
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPanelSlide:empty {
-                display:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPanelSlide {
-                position:relative!important;
-                display:block!important;
-                width:auto!important;
-                min-width:0!important;
-                padding:10px 0 10px 34px!important;
-                border-bottom:1px dashed var(--rustcloud-edge)!important;
-                counter-increment:rustcloud-editorial-cut;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPanelSlide::before {
-                position:absolute;
-                top:50%;
-                left:0;
-                color:var(--rustcloud-accent);
-                content:counter(rustcloud-editorial-cut,decimal-leading-zero);
-                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                transform:translateY(-50%);
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile {
-                display:grid!important;
-                width:100%!important;
-                min-width:0!important;
-                margin:0!important;
-                grid-template-columns:38px minmax(0,1fr)!important;
-                align-items:center!important;
-                gap:9px!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__artwork {
-                position:relative!important;
-                grid-row:1!important;
-                grid-column:1!important;
-                width:38px!important;
-                height:38px!important;
-                min-height:38px!important;
-                padding:0!important;
-                overflow:hidden!important;
-                border:1px solid var(--rustcloud-muted)!important;
-                aspect-ratio:1!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__artworkLink,
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__image {
-                position:absolute!important;
-                inset:0!important;
-                width:100%!important;
-                height:100%!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__description {
-                display:flex!important;
-                grid-row:1!important;
-                grid-column:2!important;
-                min-width:0!important;
-                flex-direction:column!important;
-                justify-content:center!important;
-                margin:0!important;
-                padding:0!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__heading {
-                display:block!important;
-                overflow:hidden!important;
-                color:var(--rustcloud-text)!important;
-                font:800 12px/1.2 "Bahnschrift","Arial Narrow",Impact,sans-serif!important;
-                letter-spacing:.03em!important;
-                text-overflow:ellipsis!important;
-                text-transform:uppercase!important;
-                white-space:nowrap!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .playableTile__usernameHeadingContainer {
-                margin-top:4px!important;
-                color:var(--rustcloud-muted)!important;
-                font:11px/1.2 var(--rustcloud-font)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-            .tileGallery__sliderPeek {
-                display:none!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body
-            .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)::after {
-                display:block;
-                margin-top:12px;
-                padding-top:9px;
-                border-top:1px solid var(--rustcloud-text);
-                color:var(--rustcloud-muted);
-                content:"FIELD NOTES / COMPILED BY ZCLOUD  ·  END SIDE A";
-                font:700 9px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                letter-spacing:.14em;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList {
-                counter-reset:rustcloud-cut;
-                margin-top:10px!important;
-                border-top:1px solid var(--rustcloud-text)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList__item {
-                counter-increment:rustcloud-cut;
-                min-height:52px!important;
-                padding-left:34px!important;
-                border-bottom:1px dashed var(--rustcloud-edge)!important;
-            }
-            :root[data-rustcloud-theme="riot-static"] body .soundList__item::before {
-                position:absolute;
-                top:50%;
-                left:8px;
-                z-index:1;
-                color:var(--rustcloud-accent);
-                content:counter(rustcloud-cut,decimal-leading-zero);
-                font:900 11px/1 "Bahnschrift","Arial Narrow",Impact,sans-serif;
-                transform:translateY(-50%);
-            }
-            @media (max-width:720px) {
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .playableTile {
-                    grid-template-columns:minmax(0,1fr)!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .playableTile__artwork {
-                    min-height:220px!important;
-                    border-right:0!important;
-                    border-bottom:1px solid var(--rustcloud-muted)!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .playableTile__description {
-                    grid-row:2!important;
-                    grid-column:1!important;
-                    min-height:260px!important;
-                    padding:20px!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:first-child
-                .playableTile__playButton {
-                    bottom:auto!important;
-                    top:162px!important;
-                    left:18px!important;
-                }
-                :root[data-rustcloud-theme="riot-static"] body
-                .modular-home-mixed-selection .mixedModularHome__item:nth-child(2)
-                .tileGallery__sliderPanel {
-                    grid-template-columns:minmax(0,1fr)!important;
-                    column-gap:0!important;
-                }
-            }
             :root[data-rustcloud-theme] body .sc-button,
             :root[data-rustcloud-theme] body .sc-button-small,
             :root[data-rustcloud-theme] body .sc-button-medium,
@@ -2478,10 +1849,461 @@ mod desktop {
                 border:1px solid var(--rustcloud-edge)!important;
                 padding:1px 4px!important;
             }
+            :root[data-rustcloud-theme="riot-static"] {
+                --rustcloud-player:#101116; --rustcloud-page:#0c0d12;
+                --rustcloud-surface:#111217; --rustcloud-text:#f0f0f2;
+                --rustcloud-muted:#a6a7af; --rustcloud-edge:#292a30;
+                --rustcloud-font:"Segoe UI",system-ui,sans-serif;
+            }
+            :root[data-rustcloud-theme="riot-static"] body {
+                padding:65px 0 var(--station-player-height,76px) 215px!important;
+                background:#0c0d12!important;
+                font-family:var(--rustcloud-font)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .l-container.l-content {
+                width:100%!important; max-width:none!important;
+                box-sizing:border-box!important; padding:24px 32px 0!important; margin:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection) .l-main {
+                box-sizing:border-box!important; width:100%!important;
+                padding:0!important; margin-right:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection) .l-main > .l-content {
+                padding:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection) .l-main > .l-heading,
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection) .banner.m-promotion {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body:has(.modular-home-mixed-selection) .l-sidebar-right {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                border-top:1px solid #ffffff1a!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls {
+                box-shadow:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                box-shadow:0 -10px 30px #0003!important;
+            }
+            @supports (backdrop-filter:blur(1px)) {
+                :root[data-rustcloud-theme="riot-static"] body .playControls {
+                    background:transparent!important; backdrop-filter:none!important;
+                    border:0!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                    background:linear-gradient(180deg,#ffffff08,#ffffff00),rgba(16,17,22,.9)!important;
+                    backdrop-filter:blur(20px) saturate(1.15)!important;
+                    border-top:1px solid #ffffff1a!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .playControls__bg,
+                :root[data-rustcloud-theme="riot-static"] body .playControls__background,
+                :root[data-rustcloud-theme="riot-static"] body .playControls__bg::before,
+                :root[data-rustcloud-theme="riot-static"] body .playControls__bg::after {
+                    background:transparent!important; backdrop-filter:none!important;
+                    border:0!important; box-shadow:none!important;
+                }
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__wrapper {
+                width:100%!important; max-width:none!important; height:100%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
+                height:79px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__elements {
+                display:grid!important;
+                grid-template-columns:minmax(0,1fr) minmax(210px,1.4fr) minmax(0,1fr);
+                grid-template-rows:34px 20px;
+                align-content:center; align-items:center;
+                column-gap:20px; height:100%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__soundBadge {
+                grid-column:1; grid-row:1 / 3; min-width:0;
+                width:100%!important; margin:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge {
+                display:flex!important; align-items:center!important; width:100%!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar {
+                display:block!important; flex:0 0 48px!important;
+                width:48px!important; height:48px!important;
+                margin:0 10px 0 0!important; border-radius:6px; overflow:hidden;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar .image,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar .image__full,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar img {
+                display:block!important; width:100%!important; height:100%!important;
+                object-fit:cover; background-size:cover!important; border-radius:inherit;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__titleContextContainer {
+                display:flex!important; flex-direction:column-reverse; justify-content:center;
+                min-width:0; margin:0 8px 0 0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__title,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__titleLink {
+                color:var(--rustcloud-text)!important; font-size:11px!important; font-weight:650!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__lightLink {
+                color:#898a94!important; font-size:10px!important; margin-top:5px;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__showQueue {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__actions {
+                align-items:center; flex-shrink:0; gap:4px;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__like,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__follow {
+                position:relative; display:grid!important; place-items:center; width:24px!important;
+                min-width:24px!important; height:24px!important; min-height:24px!important;
+                margin:0!important; padding:0!important; border:0!important;
+                background:transparent!important; box-shadow:none!important;
+                color:#a1a1ab!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__like svg {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__like::after {
+                content:""; position:absolute; inset:0; margin:auto;
+                width:18px; height:18px; background:currentColor;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-7.5a5 5 0 0 0 0-7z'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__like.sc-button-selected {
+                color:var(--rustcloud-accent)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__prev,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__shuffle,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__repeat {
+                grid-column:2; grid-row:1; position:relative!important;
+                justify-self:center; margin:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__shuffle { left:-80px; }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__prev { left:-40px; }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next { left:40px; }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__repeat { left:80px; }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__shuffle,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__repeat {
+                width:24px!important; height:24px!important;
+                background:transparent!important; border:0!important; box-shadow:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__shuffle button,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__repeat button {
+                margin:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__prev,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next,
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl,
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl {
+                display:grid!important; place-items:center; width:24px!important;
+                min-width:24px!important; height:24px!important; min-height:24px!important;
+                padding:0!important; border:0!important; background:transparent!important;
+                color:#aaaab2!important; box-shadow:none!important; transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__prev svg,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next svg,
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl svg,
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl svg {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__prev::after,
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next::after {
+                content:""; position:absolute; inset:0; margin:auto;
+                width:15px; height:15px; background:currentColor;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5v14M19 5 8 12l11 7z'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__next::after {
+                transform:scaleX(-1);
+            }
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl::after,
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl::after {
+                position:absolute; inset:0; display:grid; place-items:center;
+                font:16px/1 var(--rustcloud-font)!important; text-indent:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl::after { content:"⤨"; }
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl::after { content:"↻"; }
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl.m-shuffling,
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl.m-all,
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl.m-one {
+                color:var(--rustcloud-accent)!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls button:focus-visible {
+                outline:2px solid var(--rustcloud-accent)!important; outline-offset:3px;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl.m-one::before {
+                content:"1"; position:absolute; right:0; top:0; font:8px/1 var(--rustcloud-font);
+                text-indent:0;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play {
+                width:28px!important; min-width:28px!important;
+                height:28px!important; min-height:28px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play svg {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play::after {
+                content:"▶"; position:absolute; inset:0; display:grid; place-items:center;
+                font:12px/1 var(--rustcloud-font); text-indent:0; color:#1a100c;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__play.playing::after {
+                content:""; inset:9px; background:#1a100c;
+                mask:linear-gradient(to right,#000 0 35%,transparent 35% 65%,#000 65% 100%);
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__timeline {
+                grid-column:2; grid-row:2; width:100%!important; min-width:0;
+                margin:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__timePassed,
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__duration {
+                color:#898a94!important; font-size:10px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__volume {
+                grid-column:3; grid-row:1 / 3; display:flex!important;
+                justify-content:flex-end; align-items:center; gap:9px; min-width:0;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .volume__button {
+                position:relative; border:0!important; background:transparent!important;
+                color:#a1a1ab!important; box-shadow:none!important; transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .volume__button svg {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .volume__button::after {
+                content:""; position:absolute; inset:0; margin:auto; width:18px; height:18px;
+                background:currentColor;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .volume[data-level="0"] .volume__button::after {
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-volume {
+                display:flex; align-items:center; gap:8px; min-width:0;
+                color:#a1a1ab; font:10px/1 var(--rustcloud-font);
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-volume input {
+                width:120px; min-width:0; height:20px; padding:0; margin:0; cursor:pointer;
+                accent-color:var(--rustcloud-accent);
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-volume output {
+                flex:none; min-width:28px; text-align:right;
+            }
+            @media (min-width:721px) {
+                :root[data-rustcloud-theme="riot-static"] body .playControls__volume:has(.zcloud-volume) .volume__sliderWrapper {
+                    opacity:0!important; pointer-events:none!important;
+                }
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls__castControl {
+                grid-column:3; grid-row:1 / 3; justify-self:start;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar img,
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar .image__lightOutline span {
+                filter:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__avatar::after,
+            :root[data-rustcloud-theme="riot-static"] body .soundList__item::after,
+            :root[data-rustcloud-theme="riot-static"] body .userStream__item::after {
+                display:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackSoundBadge__title {
+                animation:none!important; color:var(--rustcloud-text)!important;
+                text-shadow:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progress,
+            :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__progressBar {
+                background:var(--rustcloud-accent)!important;
+                border-radius:999px!important; box-shadow:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .soundTitle__title,
+            :root[data-rustcloud-theme="riot-static"] body .playlistHeader__title,
+            :root[data-rustcloud-theme="riot-static"] body .userInfo__username,
+            :root[data-rustcloud-theme="riot-static"] body .soundTitle__username,
+            :root[data-rustcloud-theme="riot-static"] body .soundTitle__tag {
+                font-family:var(--rustcloud-font)!important; font-weight:600!important;
+                letter-spacing:normal!important; text-transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .sc-button {
+                font-family:var(--rustcloud-font)!important; letter-spacing:normal;
+                text-transform:none; border-radius:6px!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playControls .playControl {
+                border-radius:50%!important; background:var(--rustcloud-accent)!important;
+                color:#17100c!important; border:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .mixedSelectionModule__title {
+                margin:0 0 14px!important; padding:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .mixedSelectionModule__titleText {
+                color:var(--rustcloud-text)!important; font:700 18px/1.3 var(--rustcloud-font)!important;
+                letter-spacing:-.02em!important; text-transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .mixedSelectionGallery,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .tileGallery__slider,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .tileGallery__sliderPeekContainer,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .tileGallery__sliderPanel,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .tileGallery__sliderPanelSlide {
+                height:auto!important; max-height:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile {
+                margin-bottom:0!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playableTile__artwork {
+                overflow:hidden; border-radius:6px; box-shadow:0 4px 14px #0004;
+                transition:box-shadow .15s;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__image {
+                transition:filter .15s;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:hover .playableTile__artwork,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:focus-within .playableTile__artwork {
+                box-shadow:0 7px 20px #0008;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:hover .playableTile__image,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:focus-within .playableTile__image {
+                filter:brightness(1.09);
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__imageOverlay {
+                background:transparent!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__playButton {
+                top:auto!important; left:auto!important; right:10px!important; bottom:10px!important;
+                width:34px!important; height:34px!important; transform:translateY(4px)!important;
+                transition:opacity .15s,transform .15s;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:hover .playableTile__playButton,
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile:focus-within .playableTile__playButton {
+                opacity:1!important; visibility:visible!important; transform:none!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__playButton .playButton {
+                width:34px!important; min-width:34px!important; height:34px!important;
+                border:0!important; border-radius:50%!important;
+                background:var(--rustcloud-accent)!important; color:#171219!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__actions {
+                top:0!important; bottom:auto!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__actionButton {
+                background:#fffffff0!important; box-shadow:0 2px 6px #0005!important;
+            }
+            @media (prefers-reduced-motion:reduce) {
+                :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__artwork,
+                :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__image,
+                :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .playableTile__playButton {
+                    transition:none!important;
+                }
+            }
+            :root[data-rustcloud-theme="riot-static"] body .playableTile__heading {
+                color:var(--rustcloud-text)!important; font-weight:600!important;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-discover-intro {
+                margin:0 0 24px;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-discover-intro p {
+                margin:0 0 7px; color:var(--rustcloud-accent);
+                font:700 10px/1.2 var(--rustcloud-font); letter-spacing:.12em;
+                text-transform:uppercase;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-discover-intro h1 {
+                margin:0 0 22px; color:var(--rustcloud-text);
+                font:700 25px/1.2 var(--rustcloud-font); letter-spacing:-.03em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-feature {
+                box-sizing:border-box; min-height:178px; display:flex; flex-direction:column; justify-content:center;
+                align-items:flex-start; padding:26px 30px; border:1px solid #ffffff12;
+                border-radius:9px; background:radial-gradient(ellipse at 82% 15%,
+                    color-mix(in srgb,var(--rustcloud-accent) 32%,#453234),
+                    #30262f 38%,#17181e 82%); box-shadow:inset 0 1px #ffffff0b;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-feature h2 {
+                max-width:100%; overflow:hidden; margin:7px 0 5px;
+                color:#f0f0f2; font:700 29px/1.2 var(--rustcloud-font);
+                text-overflow:ellipsis; white-space:nowrap; letter-spacing:-.03em;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-feature .zcloud-feature-artist {
+                margin:0 0 15px; color:#c4b8b7; font:12px/1.3 var(--rustcloud-font);
+                letter-spacing:0; text-transform:none;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-feature button {
+                padding:9px 17px; border:0; border-radius:18px;
+                color:#17100c; background:var(--rustcloud-accent);
+                font:700 12px/1.2 var(--rustcloud-font); cursor:pointer;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-feature button:focus-visible {
+                outline:2px solid #fff; outline-offset:3px;
+            }
+            @media (max-width:720px) {
+                :root[data-rustcloud-theme="riot-static"] body {
+                    padding-left:0!important; padding-right:0!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .l-container.l-content {
+                    padding:20px 16px 0!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .playControls__soundBadge {
+                    min-width:0;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .playControls__elements {
+                    grid-template-columns:minmax(0,1fr) minmax(180px,1.4fr) minmax(0,1fr);
+                    column-gap:8px;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .zcloud-volume {
+                    display:none;
+                }
+            }
         `;
         const themeNonce = document.querySelector('script[nonce]')?.nonce;
         if (themeNonce) themeStyle.nonce = themeNonce;
         (document.head || document.documentElement).appendChild(themeStyle);
+        const updateDiscoverIntro = () => {
+            const discover = document.querySelector('.modular-home-mixed-selection');
+            if (!discover) return;
+            const tile = discover.querySelector('.mixedModularHome__item .playableTile');
+            const title = tile?.querySelector('.playableTile__heading')?.textContent?.trim();
+            const play = tile?.querySelector('.playableTile__playButton .playButton');
+            if (!title || !play) return;
+            let intro = discover.querySelector(':scope > .zcloud-discover-intro');
+            if (!intro) {
+                intro = document.createElement('section');
+                intro.className = 'zcloud-discover-intro';
+                intro.innerHTML = `
+                    <p>Your listening room</p>
+                    <h1>Good to see you.</h1>
+                    <div class="zcloud-feature">
+                        <p>Picked for you</p>
+                        <h2></h2>
+                        <p class="zcloud-feature-artist"></p>
+                        <button type="button">▶ &nbsp; Play</button>
+                    </div>
+                `;
+                intro.querySelector('button').addEventListener('click', () => {
+                    discover.querySelector(
+                        '.mixedModularHome__item .playableTile__playButton .playButton'
+                    )?.click();
+                });
+                discover.prepend(intro);
+            }
+            const heading = intro.querySelector('.zcloud-feature h2');
+            const artist = intro.querySelector('.zcloud-feature-artist');
+            const artistName = tile.querySelector('.playableTile__usernameHeading')?.textContent?.trim() || '';
+            if (heading.textContent !== title) heading.textContent = title;
+            if (artist.textContent !== artistName) artist.textContent = artistName;
+        };
+        let discoverIntroScheduled = false;
+        const discoverIntroObserver = new MutationObserver(() => {
+            if (discoverIntroScheduled) return;
+            discoverIntroScheduled = true;
+            requestAnimationFrame(() => {
+                discoverIntroScheduled = false;
+                updateDiscoverIntro();
+            });
+        });
+        discoverIntroObserver.observe(document.body, { childList:true, subtree:true });
+        updateDiscoverIntro();
         let artworkObserver = null;
         let artworkRootObserver = null;
         let observedArtworkNode = null;
@@ -2510,10 +2332,14 @@ mod desktop {
                 window.ipc.postMessage(JSON.stringify(message));
             }
         };
+        root.getElementById('station-local-files').addEventListener('click', () => {
+            post({ type:'openLocalFiles' });
+        });
         const toggleSettings = () => {
             setLibraryOpen(false);
             setOpen(!panel.classList.contains('open'));
         };
+        root.getElementById('station-settings').addEventListener('click', toggleSettings);
         window.__RUSTCLOUD_TOGGLE_SETTINGS__ = toggleSettings;
         let lastPresenceIdentity = '';
         let lastPresenceUpdateAt = 0;
@@ -2598,8 +2424,11 @@ mod desktop {
             if (player) stationPlayerHeightObserver.observe(player);
             updateStationPlayerHeight();
         };
+        let soundCloudWasPlaying = false;
         const updateStationTrack = () => {
             const track = readPlaybackTrack();
+            if (track.isPlaying && !soundCloudWasPlaying) post({ type:'soundCloudPlaying' });
+            soundCloudWasPlaying = track.isPlaying;
             stationTrackTitle.textContent = track.title || 'Nothing on air yet';
             stationTrackArtist.textContent = track.author || 'Choose a record to start listening';
             stationPlayState.textContent = track.isPlaying ? '● Live' : '● Standby';
@@ -2622,7 +2451,64 @@ mod desktop {
                 stationArtPlaceholder.hidden = false;
             }
         };
-        const stationPlaybackObserver = new MutationObserver(updateStationTrack);
+        const syncPlayerVolume = () => {
+            const container = document.querySelector('.playControls__volume');
+            const nativeSlider = container?.querySelector('.volume__sliderWrapper');
+            const nativeTrack = container?.querySelector('.volume__sliderBackground');
+            if (!container || !nativeSlider || !nativeTrack) return;
+
+            let control = container.querySelector('.zcloud-volume');
+            if (!control) {
+                control = document.createElement('div');
+                control.className = 'zcloud-volume';
+                control.innerHTML = `
+                    <input type="range" min="0" max="100" step="1" aria-label="Volume">
+                    <output></output>
+                `;
+                const input = control.querySelector('input');
+                input.addEventListener('keydown', event => {
+                    if (!['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'].includes(event.key)) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const direction = ['ArrowLeft', 'ArrowDown'].includes(event.key) ? -1 : 1;
+                    input.value = Number(input.value) + direction * 5;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                input.addEventListener('input', () => {
+                    const slider = container.querySelector('.volume__sliderWrapper');
+                    const track = container.querySelector('.volume__sliderBackground');
+                    const rect = track?.getBoundingClientRect();
+                    if (!slider || !rect?.height) {
+                        console.warn('[zodiac] SoundCloud volume slider is unavailable.');
+                        return;
+                    }
+                    const x = rect.left + rect.width / 2;
+                    const y = rect.bottom - rect.height * (Number(input.value) / 100) + 4;
+                    for (const type of ['mousedown', 'mousemove', 'mouseup']) {
+                        const target = type === 'mousedown' ? slider : document;
+                        const event = new MouseEvent(type, {
+                            bubbles: true, cancelable: true, clientX: x, clientY: y,
+                            button: 0, buttons: type === 'mouseup' ? 0 : 1
+                        });
+                        Object.defineProperty(event, 'pageX', { value: x + window.scrollX });
+                        Object.defineProperty(event, 'pageY', { value: y + window.scrollY });
+                        target.dispatchEvent(event);
+                    }
+                });
+                container.appendChild(control);
+            }
+            const value = Number(nativeSlider.getAttribute('aria-valuenow'));
+            if (!Number.isFinite(value)) return;
+            const percent = Math.round(Math.max(0, Math.min(1, value)) * 100);
+            const input = control.querySelector('input');
+            const output = control.querySelector('output');
+            if (input.value !== String(percent)) input.value = String(percent);
+            if (output.textContent !== `${percent}%`) output.textContent = `${percent}%`;
+        };
+        const stationPlaybackObserver = new MutationObserver(() => {
+            syncPlayerVolume();
+            updateStationTrack();
+        });
         let stationPlaybackRoots = [];
         const stationPlaybackRootObserver = new MutationObserver(() => {
             const roots = [...document.querySelectorAll('.playControls, .playbackSoundBadge')];
@@ -2637,6 +2523,7 @@ mod desktop {
                     subtree: true
                 }));
                 observeStationPlayerHeight();
+                syncPlayerVolume();
                 updateStationTrack();
             }
         });
@@ -2652,6 +2539,7 @@ mod desktop {
             }));
             observeStationPlayerHeight();
             stationPlaybackRootObserver.observe(root, { childList: true, subtree: true });
+            syncPlayerVolume();
             updateStationTrack();
         };
         const sendPresenceUpdate = (force = false) => {
@@ -2725,6 +2613,9 @@ mod desktop {
             libraryLauncher.setAttribute('aria-expanded', String(shouldOpen));
             if (shouldOpen) setOpen(false);
         };
+        window.matchMedia('(max-width: 720px)').addEventListener('change', event => {
+            setLibraryOpen(!event.matches);
+        });
         const setAccent = color => {
             if (!/^#[0-9a-f]{6}$/i.test(color)) return;
             host.style.setProperty('--accent', color);
@@ -2754,6 +2645,60 @@ mod desktop {
             empty.textContent = message;
             playlistItemsElement.appendChild(empty);
         };
+        const navigateSoundCloud = href => {
+            let url;
+            try {
+                url = new URL(href, window.location.origin);
+            } catch (error) {
+                console.warn('[zodiac] Invalid navigation URL:', error);
+                libraryStatus.textContent = 'Could not open this page.';
+                return;
+            }
+            if (url.origin !== window.location.origin || url.pathname.startsWith('//')) {
+                console.warn('[zodiac] Refusing navigation outside SoundCloud:', url.href);
+                libraryStatus.textContent = 'Could not open this page.';
+                return;
+            }
+            if (url.href === window.location.href) return;
+
+            const link = document.createElement('a');
+            // SoundCloud's router intercepts relative links, not absolute URLs.
+            link.href = `${url.pathname}${url.search}${url.hash}`;
+            link.hidden = true;
+            document.body.appendChild(link);
+            const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+            let reachedWindow = false;
+            let handled = false;
+            const preventReload = event => {
+                if (event !== click) return;
+                reachedWindow = true;
+                handled = event.defaultPrevented;
+                event.preventDefault();
+            };
+            window.addEventListener('click', preventReload);
+            link.dispatchEvent(click);
+            window.removeEventListener('click', preventReload);
+            link.remove();
+            if (!(reachedWindow ? handled : click.defaultPrevented)) {
+                console.warn('[zodiac] SoundCloud did not handle in-page navigation:', url.href);
+                libraryStatus.textContent = 'Could not open this page without stopping playback.';
+            }
+        };
+        root.getElementById('station-search-form').addEventListener('submit', event => {
+            event.preventDefault();
+            const query = stationSearch.value.trim();
+            if (!query) {
+                stationSearch.focus();
+                return;
+            }
+            navigateSoundCloud(`/search?${new URLSearchParams({ q: query })}`);
+        });
+        stationNavLinks.forEach(link => link.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigateSoundCloud(link.href);
+        }));
         const renderLibrary = () => {
             const query = librarySearch.value.trim().toLocaleLowerCase();
             const filtered = libraryItems.filter(item => item.title.toLocaleLowerCase().includes(query));
@@ -2806,10 +2751,7 @@ mod desktop {
                     title.className = 'library-item-title';
                     title.textContent = item.title;
                     button.appendChild(title);
-                    button.addEventListener('click', () => {
-                        const url = new URL(item.url, window.location.origin);
-                        if (url.origin === window.location.origin) window.location.assign(url.href);
-                    });
+                    button.addEventListener('click', () => navigateSoundCloud(item.url));
                     row.appendChild(button);
 
                     const pin = document.createElement('button');
@@ -2833,7 +2775,7 @@ mod desktop {
                                 JSON.stringify([...pinnedPlaylistUrls])
                             );
                         } catch (error) {
-                            console.warn('[zCloud] Could not save pinned playlists:', error);
+                            console.warn('[zodiac] Could not save pinned playlists:', error);
                         }
                         renderLibrary();
                     });
@@ -2849,7 +2791,7 @@ mod desktop {
         };
         const scrapePlaylistPage = (path, kind) => new Promise(resolve => {
             const frame = document.createElement('iframe');
-            frame.title = 'zCloud playlist library source';
+            frame.title = 'zodiac playlist library source';
             frame.style.cssText =
                 'position:fixed;left:-10000px;top:0;width:1280px;height:900px;opacity:0;' +
                 'pointer-events:none;border:0;';
@@ -3016,7 +2958,7 @@ mod desktop {
                     frame.contentWindow.scrollTo(0, scroller.scrollHeight);
                     if (stableTicks >= 6) finish(items);
                 } catch (error) {
-                    console.warn(`[zCloud] Could not read ${kind} playlists:`, error);
+                    console.warn(`[zodiac] Could not read ${kind} playlists:`, error);
                     finish([]);
                 }
             };
@@ -3054,7 +2996,7 @@ mod desktop {
                         : ''
                 }));
             } catch (error) {
-                console.warn('[zCloud] Could not read the playlist cache:', error);
+                console.warn('[zodiac] Could not read the playlist cache:', error);
                 return [];
             }
         };
@@ -3156,7 +3098,7 @@ mod desktop {
                     }
                 }
             } catch (error) {
-                console.warn(`[zCloud] Could not read artwork for ${item.title}:`, error);
+                console.warn(`[zodiac] Could not read artwork for ${item.title}:`, error);
             }
             return '';
         };
@@ -3201,12 +3143,12 @@ mod desktop {
                 try {
                     localStorage.setItem(playlistCacheKey, JSON.stringify(libraryItems));
                 } catch (error) {
-                    console.warn('[zCloud] Could not save the playlist cache:', error);
+                    console.warn('[zodiac] Could not save the playlist cache:', error);
                 }
                 renderLibrary();
                 libraryStatus.textContent = 'Playlists refreshed.';
             }).catch(error => {
-                console.error('[zCloud] Could not load your playlist library:', error);
+                console.error('[zodiac] Could not load your playlist library:', error);
                 libraryStatus.textContent = libraryItems.length
                     ? 'Refresh failed; showing the saved list.'
                     : 'Refresh failed. Check your connection and try again.';
@@ -3237,7 +3179,7 @@ mod desktop {
                 try {
                     localStorage.setItem(playlistCacheKey, JSON.stringify(libraryItems));
                 } catch (error) {
-                    console.warn('[zCloud] Could not save hydrated playlist artwork:', error);
+                    console.warn('[zodiac] Could not save hydrated playlist artwork:', error);
                 }
                 if (libraryPanel.classList.contains('open')) renderLibrary();
             });
@@ -3251,7 +3193,7 @@ mod desktop {
                 ));
             }
         } catch (error) {
-            console.warn('[zCloud] Could not read pinned playlists:', error);
+            console.warn('[zodiac] Could not read pinned playlists:', error);
         }
         if (libraryItems.length) renderLibrary();
         libraryLauncher.addEventListener('click', () => {
@@ -3558,12 +3500,12 @@ mod desktop {
 
     const DEMO_HTML: &str = r#"<!doctype html>
 <meta charset="utf-8">
-<title>zCloud blocker check</title>
+<title>zodiac blocker check</title>
 <style>body{font:16px sans-serif;max-width:42rem;margin:4rem auto;line-height:1.5}</style>
 <h1>Request-blocking check</h1>
 <p>This page requests an image from <code>ads.soundcloud.com</code> and an audio file
 from the observed SoundCloud ad-delivery path.</p>
-<p>zCloud should intercept both and show a blocked-request count in F1 Settings, under Ad blocking.
+<p>zodiac should intercept both and show a blocked-request count in F1 Settings, under Ad blocking.
 The requests are answered locally; they are not sent to those hosts.</p>
 <img src="https://ads.soundcloud.com/rustcloud-block-test.gif" alt="Blocked test request">
 <audio controls autoplay src="https://delivery-cdn-cf.adswizz.com/soundcloud_newEnco/ad_test.mp3"></audio>
@@ -3621,7 +3563,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     }
                     if first_press {
                         if let Err(error) = event_proxy.send_event(UserEvent::ToggleSettings) {
-                            eprintln!("Could not send the zCloud settings shortcut: {error}");
+                            eprintln!("Could not send the zodiac settings shortcut: {error}");
                         }
                     }
                 }
@@ -3634,11 +3576,22 @@ The requests are answered locally; they are not sent to those hosts.</p>
     enum UserEvent {
         RequestBlocked(usize),
         ToggleSettings,
+        OpenLocalFiles,
+        ShowSoundCloud,
+        LocalPlaying,
+        LocalCleared,
+        LocalReady,
+        SoundCloudPlaying,
     }
 
     struct App {
         window: Option<Window>,
         webview: Option<WebView>,
+        local_webview: Option<WebView>,
+        web_context: Option<WebContext>,
+        local_visible: bool,
+        local_active: bool,
+        local_ready: bool,
         block_test: bool,
         event_proxy: EventLoopProxy<UserEvent>,
         filter_engine: Arc<RwLock<Engine>>,
@@ -3649,11 +3602,70 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn app_icon() -> Icon {
         let image = image::load_from_memory_with_format(APP_ICON_PNG, image::ImageFormat::Png)
-            .expect("The embedded zCloud icon must be a valid PNG")
+            .expect("The embedded zodiac icon must be a valid PNG")
             .into_rgba8();
         let (width, height) = image.dimensions();
         Icon::from_rgba(image.into_raw(), width, height)
-            .expect("The embedded zCloud icon must have valid RGBA dimensions")
+            .expect("The embedded zodiac icon must have valid RGBA dimensions")
+    }
+
+    fn legacy_webview_data_directory(executable: &Path) -> Option<PathBuf> {
+        let directory = executable.parent()?;
+        let current = directory.join("zodiac.exe.WebView2");
+        let legacy = directory.join("zcloud.exe.WebView2");
+        if !current.exists() && legacy.exists() {
+            Some(legacy)
+        } else {
+            None
+        }
+    }
+
+    impl App {
+        fn update_local_view(&self) {
+            let (Some(window), Some(local)) = (&self.window, &self.local_webview) else {
+                return;
+            };
+            let visible = self.local_visible || self.local_active;
+            if visible {
+                let compact = !self.local_visible;
+                let show_local_player = self.local_active;
+                let size = window.inner_size().to_logical::<f64>(window.scale_factor());
+                let height = if compact {
+                    size.height.min(79.0)
+                } else if show_local_player {
+                    size.height
+                } else {
+                    (size.height - 79.0).max(1.0)
+                };
+                let top = if compact { size.height - height } else { 0.0 };
+                let bounds = Rect {
+                    position: LogicalPosition::new(0.0, top).into(),
+                    size: LogicalSize::new(size.width, height).into(),
+                };
+                if let Err(error) = local.set_bounds(bounds) {
+                    eprintln!("Could not resize the local files view: {error}");
+                }
+                if self.local_ready {
+                    match self.settings.lock() {
+                        Ok(settings) => match serde_json::to_string(&settings.accent_color) {
+                            Ok(color) => {
+                                let script = format!(
+                                    "window.__zcloudSetView({compact},{show_local_player});window.__zcloudSetAccent({color});"
+                                );
+                                if let Err(error) = local.evaluate_script(&script) {
+                                    eprintln!("Could not update the local files view: {error}");
+                                }
+                            }
+                            Err(error) => eprintln!("Could not encode the accent color: {error}"),
+                        },
+                        Err(error) => eprintln!("Could not read the accent color: {error}"),
+                    }
+                }
+            }
+            if let Err(error) = local.set_visible(visible) {
+                eprintln!("Could not change local files visibility: {error}");
+            }
+        }
     }
 
     impl ApplicationHandler<UserEvent> for App {
@@ -3664,7 +3676,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
             let window = match event_loop.create_window(
                 Window::default_attributes()
-                    .with_title("zCloud")
+                    .with_title("zodiac")
                     .with_decorations(true)
                     .with_resizable(true)
                     .with_inner_size(LogicalSize::new(1200.0, 800.0))
@@ -3681,7 +3693,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let settings = match self.settings.lock() {
                 Ok(settings) => settings.clone(),
                 Err(error) => {
-                    eprintln!("Could not read zCloud settings: {error}");
+                    eprintln!("Could not read zodiac settings: {error}");
                     event_loop.exit();
                     return;
                 }
@@ -3689,7 +3701,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let initialization_script = match settings_initialization_script(&settings) {
                 Ok(script) => script,
                 Err(error) => {
-                    eprintln!("Could not prepare zCloud settings UI: {error}");
+                    eprintln!("Could not prepare zodiac settings UI: {error}");
                     event_loop.exit();
                     return;
                 }
@@ -3697,7 +3709,16 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let shared_settings = Arc::clone(&self.settings);
             let blocking_enabled = Arc::clone(&self.blocking_enabled);
             let presence_sender = self.presence_sender.clone();
-            let webview = match WebViewBuilder::new()
+            let settings_event_proxy = self.event_proxy.clone();
+            let data_directory = match std::env::current_exe() {
+                Ok(executable) => legacy_webview_data_directory(&executable),
+                Err(error) => {
+                    eprintln!("Could not locate the previous WebView profile: {error}");
+                    None
+                }
+            };
+            let mut web_context = WebContext::new(data_directory);
+            let webview = match WebViewBuilder::new_with_web_context(&mut web_context)
                 .with_initialization_script(initialization_script)
                 .with_ipc_handler(move |request| {
                     handle_settings_message(
@@ -3705,6 +3726,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         &shared_settings,
                         &blocking_enabled,
                         &presence_sender,
+                        &settings_event_proxy,
                     );
                 })
                 .with_url("about:blank")
@@ -3719,7 +3741,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             };
             if let Err(error) = install_settings_shortcut(&webview, self.event_proxy.clone()) {
-                eprintln!("Could not install the zCloud F1 shortcut: {error}");
+                eprintln!("Could not install the zodiac F1 shortcut: {error}");
             }
 
             if let Err(error) = install_blocker(
@@ -3733,10 +3755,59 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return;
             }
 
+            let local_event_proxy = self.event_proxy.clone();
+            let local_webview = match WebViewBuilder::new_with_web_context(&mut web_context)
+                .with_custom_protocol("zcloudfiles".to_string(), |_id, request| {
+                    if request.method() == wry::http::Method::GET && request.uri().path() == "/" {
+                        wry::http::Response::builder()
+                            .header("Content-Type", "text/html; charset=utf-8")
+                            .header("Cache-Control", "no-store")
+                            .body(std::borrow::Cow::Borrowed(LOCAL_FILES_HTML.as_bytes()))
+                            .expect("Valid local files response")
+                    } else {
+                        wry::http::Response::builder()
+                            .status(404)
+                            .body(std::borrow::Cow::Borrowed(&[] as &[u8]))
+                            .expect("Valid local files error response")
+                    }
+                })
+                .with_navigation_handler(|url| url == LOCAL_FILES_ORIGIN || url == LOCAL_FILES_URL)
+                .with_ipc_handler(move |request| {
+                    if request.uri().to_string() != LOCAL_FILES_ORIGIN {
+                        eprintln!("Ignored local files message from an unexpected origin.");
+                        return;
+                    }
+                    let event = match serde_json::from_str::<LocalFilesMessage>(request.body()) {
+                        Ok(LocalFilesMessage::ShowSoundCloud) => UserEvent::ShowSoundCloud,
+                        Ok(LocalFilesMessage::Playing) => UserEvent::LocalPlaying,
+                        Ok(LocalFilesMessage::Cleared) => UserEvent::LocalCleared,
+                        Ok(LocalFilesMessage::Ready) => UserEvent::LocalReady,
+                        Err(error) => {
+                            eprintln!("Ignored invalid local files message: {error}");
+                            return;
+                        }
+                    };
+                    if let Err(error) = local_event_proxy.send_event(event) {
+                        eprintln!("Could not send local files event: {error}");
+                    }
+                })
+                .with_url(LOCAL_FILES_URL)
+                .with_visible(false)
+                .with_focused(false)
+                .with_bounds(page_bounds(&window))
+                .build_as_child(&window)
+            {
+                Ok(webview) => Some(webview),
+                Err(error) => {
+                    eprintln!("Could not start the local files view: {error}");
+                    None
+                }
+            };
+
             let navigation = if self.block_test {
                 webview.load_html(DEMO_HTML)
             } else {
-                webview.load_url(SOUNDCLOUD_URL)
+                webview.load_url(SOUNDCLOUD_HOME_URL)
             };
             if let Err(error) = navigation {
                 eprintln!("Could not load the requested page: {error}");
@@ -3746,6 +3817,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
             self.window = Some(window);
             self.webview = Some(webview);
+            self.local_webview = local_webview;
+            self.web_context = Some(web_context);
         }
 
         fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
@@ -3768,8 +3841,67 @@ The requests are answered locally; they are not sent to those hosts.</p>
                             "if (typeof window.__RUSTCLOUD_TOGGLE_SETTINGS__ === 'function') \
                             window.__RUSTCLOUD_TOGGLE_SETTINGS__();";
                         if let Err(error) = webview.evaluate_script(script) {
-                            eprintln!("Could not toggle zCloud settings with F1: {error}");
+                            eprintln!("Could not toggle zodiac settings with F1: {error}");
                         }
+                    }
+                }
+                UserEvent::OpenLocalFiles => {
+                    if self.local_webview.is_some() {
+                        self.local_visible = true;
+                        self.update_local_view();
+                    }
+                    if let Some(local) = &self.local_webview {
+                        if let Err(error) = local.focus() {
+                            eprintln!("Could not focus local files: {error}");
+                        }
+                    } else if let Some(webview) = &self.webview {
+                        if let Err(error) = webview.evaluate_script(
+                            "alert('Local Files could not be opened. Check the zodiac console for details.');",
+                        ) {
+                            eprintln!("Could not report the local files error: {error}");
+                        }
+                    }
+                }
+                UserEvent::ShowSoundCloud => {
+                    self.local_visible = false;
+                    self.update_local_view();
+                    if let Some(webview) = &self.webview {
+                        if let Err(error) = webview.focus() {
+                            eprintln!("Could not focus SoundCloud: {error}");
+                        }
+                    }
+                }
+                UserEvent::LocalPlaying => {
+                    self.local_active = true;
+                    if let Some(webview) = &self.webview {
+                        let script = "document.querySelector('.playControls__play.playing')?.click();\
+                            setTimeout(() => { if (document.querySelector('.playControls__play.playing')) \
+                            window.ipc.postMessage(JSON.stringify({type:'soundCloudPlaying'})); }, 500);";
+                        if let Err(error) = webview.evaluate_script(script) {
+                            eprintln!("Could not pause SoundCloud for local playback: {error}");
+                        }
+                    }
+                    self.update_local_view();
+                }
+                UserEvent::LocalCleared => {
+                    self.local_active = false;
+                    self.update_local_view();
+                }
+                UserEvent::LocalReady => {
+                    self.local_ready = true;
+                    self.update_local_view();
+                }
+                UserEvent::SoundCloudPlaying => {
+                    if self.local_active {
+                        if let Some(local) = &self.local_webview {
+                            if let Err(error) =
+                                local.evaluate_script("window.__zcloudPauseLocal();")
+                            {
+                                eprintln!("Could not pause local playback: {error}");
+                            }
+                        }
+                        self.local_active = false;
+                        self.update_local_view();
                     }
                 }
             }
@@ -3790,6 +3922,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                                 eprintln!("Could not resize the SoundCloud page viewport: {error}");
                             }
                         }
+                        self.update_local_view();
                     }
                 }
                 _ => {}
@@ -3892,7 +4025,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let legacy_directory = local_app_data.join("RustCloud");
         if !data_directory.exists() && legacy_directory.exists() {
             if let Err(error) = fs::rename(&legacy_directory, &data_directory) {
-                eprintln!("Could not migrate zCloud data from the RustCloud folder: {error}");
+                eprintln!("Could not migrate zodiac data from the RustCloud folder: {error}");
                 return Some(legacy_directory);
             }
         }
@@ -3905,7 +4038,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn load_settings() -> AppSettings {
         let Some(path) = app_settings_path() else {
-            eprintln!("LOCALAPPDATA is unavailable; zCloud settings will not persist.");
+            eprintln!("LOCALAPPDATA is unavailable; zodiac settings will not persist.");
             return AppSettings::default();
         };
         let contents = match fs::read_to_string(path) {
@@ -3914,7 +4047,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return AppSettings::default();
             }
             Err(error) => {
-                eprintln!("Could not read zCloud settings: {error}");
+                eprintln!("Could not read zodiac settings: {error}");
                 return AppSettings::default();
             }
         };
@@ -3934,7 +4067,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 settings
             }
             Err(error) => {
-                eprintln!("Could not parse zCloud settings: {error}");
+                eprintln!("Could not parse zodiac settings: {error}");
                 AppSettings::default()
             }
         }
@@ -3942,26 +4075,26 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn save_settings(settings: &AppSettings) {
         let Some(path) = app_settings_path() else {
-            eprintln!("LOCALAPPDATA is unavailable; zCloud settings could not be saved.");
+            eprintln!("LOCALAPPDATA is unavailable; zodiac settings could not be saved.");
             return;
         };
         let Some(parent) = path.parent() else {
-            eprintln!("Could not determine the zCloud settings directory.");
+            eprintln!("Could not determine the zodiac settings directory.");
             return;
         };
         if let Err(error) = fs::create_dir_all(parent) {
-            eprintln!("Could not create zCloud settings directory: {error}");
+            eprintln!("Could not create zodiac settings directory: {error}");
             return;
         }
         let contents = match serde_json::to_string_pretty(settings) {
             Ok(contents) => contents,
             Err(error) => {
-                eprintln!("Could not serialize zCloud settings: {error}");
+                eprintln!("Could not serialize zodiac settings: {error}");
                 return;
             }
         };
         if let Err(error) = fs::write(path, contents) {
-            eprintln!("Could not save zCloud settings: {error}");
+            eprintln!("Could not save zodiac settings: {error}");
         }
     }
 
@@ -3987,14 +4120,26 @@ The requests are answered locally; they are not sent to those hosts.</p>
         settings: &Mutex<AppSettings>,
         blocking_enabled: &AtomicBool,
         presence_sender: &Sender<PresenceCommand>,
+        event_proxy: &EventLoopProxy<UserEvent>,
     ) {
         let message = match serde_json::from_str::<SettingsMessage>(raw_message) {
             Ok(message) => message,
             Err(error) => {
-                eprintln!("Ignored invalid zCloud settings message: {error}");
+                eprintln!("Ignored invalid zodiac settings message: {error}");
                 return;
             }
         };
+        let event = match &message {
+            SettingsMessage::OpenLocalFiles => Some(UserEvent::OpenLocalFiles),
+            SettingsMessage::SoundCloudPlaying => Some(UserEvent::SoundCloudPlaying),
+            _ => None,
+        };
+        if let Some(event) = event {
+            if let Err(error) = event_proxy.send_event(event) {
+                eprintln!("Could not send player event: {error}");
+            }
+            return;
+        }
         if let SettingsMessage::TrackUpdate { track } = &message {
             if track.title.len() > 1024
                 || track.author.len() > 1024
@@ -4014,7 +4159,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let mut settings = match settings.lock() {
             Ok(settings) => settings,
             Err(error) => {
-                eprintln!("Could not update zCloud settings: {error}");
+                eprintln!("Could not update zodiac settings: {error}");
                 return;
             }
         };
@@ -4029,14 +4174,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
             }
             SettingsMessage::Accent { color } => {
                 if !is_valid_accent_color(&color) {
-                    eprintln!("Ignored invalid zCloud accent color.");
+                    eprintln!("Ignored invalid zodiac accent color.");
                     return;
                 }
                 settings.accent_color = color;
             }
             SettingsMessage::Theme { name } => {
                 if !is_valid_theme(&name) {
-                    eprintln!("Ignored invalid zCloud theme.");
+                    eprintln!("Ignored invalid zodiac theme.");
                     return;
                 }
                 settings.theme = name;
@@ -4054,6 +4199,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             }
             SettingsMessage::TrackUpdate { .. } => unreachable!(),
+            SettingsMessage::OpenLocalFiles | SettingsMessage::SoundCloudPlaying => unreachable!(),
         }
         save_settings(&settings);
     }
@@ -4173,7 +4319,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let (saved_ad_block_enabled, discord_presence_enabled) = {
             let settings = settings
                 .lock()
-                .map_err(|error| format!("Could not read zCloud settings: {error}"))?;
+                .map_err(|error| format!("Could not read zodiac settings: {error}"))?;
             (
                 settings.ad_block_enabled,
                 settings.discord_rich_presence_enabled,
@@ -4208,6 +4354,11 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let mut app = App {
             window: None,
             webview: None,
+            local_webview: None,
+            web_context: None,
+            local_visible: false,
+            local_active: false,
+            local_ready: false,
             block_test: std::env::args().any(|arg| arg == "--block-test"),
             event_proxy,
             filter_engine,
@@ -4222,8 +4373,36 @@ The requests are answered locally; they are not sent to those hosts.</p>
     #[cfg(test)]
     mod tests {
         use super::{
-            is_valid_theme, parse_time_millis, presence_timestamps_at, AppSettings, PlaybackTrack,
+            is_valid_theme, legacy_webview_data_directory, parse_time_millis,
+            presence_timestamps_at, AppSettings, PlaybackTrack,
         };
+
+        #[test]
+        fn reuses_legacy_webview_profile_unless_a_zodiac_profile_exists() {
+            let directory = std::env::temp_dir().join(format!(
+                "zodiac-profile-test-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            std::fs::create_dir(&directory).unwrap();
+            let executable = directory.join("zodiac.exe");
+            let legacy = directory.join("zcloud.exe.WebView2");
+            let current = directory.join("zodiac.exe.WebView2");
+            assert_eq!(legacy_webview_data_directory(&executable), None);
+            std::fs::create_dir(&legacy).unwrap();
+            assert_eq!(
+                legacy_webview_data_directory(&executable),
+                Some(legacy.clone())
+            );
+            std::fs::create_dir(&current).unwrap();
+            assert_eq!(legacy_webview_data_directory(&executable), None);
+            std::fs::remove_dir(current).unwrap();
+            std::fs::remove_dir(legacy).unwrap();
+            std::fs::remove_dir(directory).unwrap();
+        }
 
         #[test]
         fn accepts_the_riot_static_theme() {
@@ -4273,5 +4452,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("zCloud currently supports Windows only.");
+    eprintln!("zodiac currently supports Windows only.");
 }
