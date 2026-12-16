@@ -1,6 +1,6 @@
 [package]
 name = "zodiac"
-version = "0.1.18"
+version = "0.1.19"
 edition = "2021"
 description = "A Windows SoundCloud desktop client with WebView2 request blocking"
 license = "MIT"

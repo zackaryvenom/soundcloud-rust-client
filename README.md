@@ -30,11 +30,11 @@ Debug runs via `cargo run` keep the PowerShell console available for logs. Relea
 
 On startup, zodiac immediately uses cached Ghostery filter lists (or built-in rules if no cache exists), then refreshes stale lists in the background. Updated rules take effect without restarting. Lists are cached for 24 hours under `%LOCALAPPDATA%\zCloud`.
 
-The sidebar lists your created and liked/saved playlists, with playlist artwork, search, and pinning. It reads the lists from SoundCloud in the existing signed-in WebView session; no separate login is needed. The playlist snapshot is cached locally; use the refresh button to look for changes. Click a playlist to open it. On narrow windows, use **Library** to open the sidebar.
+The sidebar lists your created and liked/saved playlists, with playlist artwork, search, and pinning. It reads the lists from SoundCloud in the existing signed-in WebView session; no separate login is needed. The playlist snapshot is cached locally; use the refresh button to look for changes. Click a playlist to open it. On narrow windows, the sidebar displays navigation icons.
 
-Choose **Local files** in the sidebar to add folders of MP3s. zodiac scans their subfolders, lists songs individually, and reads basic title, artist, and embedded cover-art tags when available. Use **Rescan folders** after changing files, and **Reconnect** if Windows asks you to grant access again. The files stay on your device. Local and SoundCloud playback pause each other, and the active player remains available on either page. The local player supports shuffle and repeat.
+Choose **Your library** in the sidebar to browse SoundCloud playlists and local songs together. Filter by source, search, pin items, and collapse the sidebar or its groups. The sidebar stays synchronized across views; pinned local songs appear inside the library instead of the SoundCloud sidebar. Add folders of MP3s to include their songs and subfolders; zodiac reads basic title, artist, and embedded cover-art tags when available. Use **Rescan folders** after changing files, and **Reconnect** if Windows asks you to grant access again. Files, folder handles, and local paths stay in the local library view; SoundCloud playlist details and sidebar display state are sent to it. Local and SoundCloud playback pause each other, and the active player remains available on either page. The local player supports shuffle and repeat.
 
-Press **F1** or use **Settings** in the sidebar to choose an accent color and adjust playback and privacy options. The dark layout and accent color follow you through in-app navigation. The Home page uses SoundCloud recommendations; its featured play button plays the first available recommendation.
+Press **F1** or use **Settings** in the sidebar to choose an accent color and adjust playback and privacy options. The galaxy background and accent color follow you through in-app navigation. Adjust **Galaxy intensity** or turn off **Galaxy motion** in Settings; motion also respects Windows reduced-motion preferences. The Home page uses SoundCloud recommendations; its featured play button plays the first available recommendation.
 
 Settings also include ad blocking, cover-art glow that follows the current track with a smooth crossfade, **Full-playlist shuffle** (off by default), and **Discord Rich Presence** (on by default). When Discord is running, Rich Presence shows the current track, artist, cover art, and playback progress. Toggle it under **F1 → Discord**. The artwork glow observes changes instead of polling while enabled. Full-playlist shuffle loads the remaining tracks in the active queue before shuffling; this may take a little while for large playlists. Preferences are saved to `%LOCALAPPDATA%\zCloud\settings.json`.
 
@@ -52,7 +52,7 @@ Run the filtering unit tests with:
 cargo test
 ```
 
-For the local player and search regression tests, run `node --test tests\local_files_player.test.cjs tests\search.test.cjs` with Node.js installed.
+For the galaxy, navigation, local player, and search regression tests, run `node --test tests\galaxy.test.cjs tests\page_transition.test.cjs tests\local_files_player.test.cjs tests\search.test.cjs` with Node.js installed.
 
 ## Scope
 

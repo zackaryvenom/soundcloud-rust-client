@@ -55,6 +55,8 @@ mod desktop {
     const LOCAL_FILES_URL: &str = "zcloudfiles://localhost/";
     const LOCAL_FILES_ORIGIN: &str = "http://zcloudfiles.localhost/";
     const LOCAL_FILES_HTML: &str = include_str!("local_files.html");
+    const GALAXY_SCRIPT: &str = include_str!("galaxy.js");
+    const PAGE_TRANSITION_SCRIPT: &str = include_str!("page_transition.js");
     const DISCORD_APPLICATION_ID: &str = "1090770350251458592";
     const FILTER_LIST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
     const APP_ICON_PNG: &[u8] = include_bytes!("../assets/zcloud.png");
@@ -85,6 +87,8 @@ mod desktop {
         accent_color: String,
         theme: String,
         cover_glow_enabled: bool,
+        galaxy_motion_enabled: bool,
+        galaxy_intensity: u8,
         full_playlist_shuffle_enabled: bool,
         discord_rich_presence_enabled: bool,
     }
@@ -96,6 +100,8 @@ mod desktop {
                 accent_color: String::from("#ff5500"),
                 theme: String::from("riot-static"),
                 cover_glow_enabled: false,
+                galaxy_motion_enabled: true,
+                galaxy_intensity: 100,
                 full_playlist_shuffle_enabled: false,
                 discord_rich_presence_enabled: true,
             }
@@ -113,6 +119,10 @@ mod desktop {
         Theme { name: String },
         #[serde(rename = "coverGlow")]
         CoverGlow { enabled: bool },
+        #[serde(rename = "galaxyMotion")]
+        GalaxyMotion { enabled: bool },
+        #[serde(rename = "galaxyIntensity")]
+        GalaxyIntensity { value: u8 },
         #[serde(rename = "fullPlaylistShuffle")]
         FullPlaylistShuffle { enabled: bool },
         #[serde(rename = "discordRichPresence")]
@@ -123,6 +133,11 @@ mod desktop {
         OpenLocalFiles,
         #[serde(rename = "soundCloudPlaying")]
         SoundCloudPlaying,
+        #[serde(rename = "librarySnapshot")]
+        LibrarySnapshot {
+            items: Vec<LibraryPlaylist>,
+            sidebar: SidebarState,
+        },
     }
 
     #[derive(serde::Deserialize)]
@@ -136,6 +151,34 @@ mod desktop {
         Cleared,
         #[serde(rename = "local-ready")]
         Ready,
+        #[serde(rename = "open-playlist")]
+        OpenPlaylist { url: String },
+        #[serde(rename = "pin-playlist")]
+        PinPlaylist { url: String, pinned: bool },
+        #[serde(rename = "open-route")]
+        OpenRoute { route: String },
+        #[serde(rename = "open-settings")]
+        OpenSettings,
+        #[serde(rename = "sidebar-action")]
+        SidebarAction { action: String, value: String },
+    }
+
+    #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+    struct LibraryPlaylist {
+        title: String,
+        url: String,
+        artwork: String,
+        pinned: bool,
+        kind: String,
+    }
+
+    #[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize)]
+    struct SidebarState {
+        compact: bool,
+        query: String,
+        collapsed: Vec<String>,
+        status: String,
+        scrollbar: u32,
     }
 
     #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
@@ -384,6 +427,8 @@ mod desktop {
         accent_color: '#ff5500',
         theme: 'riot-static',
         cover_glow_enabled: false,
+        galaxy_motion_enabled: true,
+        galaxy_intensity: 100,
         full_playlist_shuffle_enabled: false,
         discord_rich_presence_enabled: true,
         ...(window.__RUSTCLOUD_SETTINGS__ || {})
@@ -619,31 +664,6 @@ mod desktop {
                     opacity: 0; pointer-events: none; transition: opacity 180ms ease;
                 }
                 #scrim.open { opacity: 1; pointer-events: auto; }
-                #navigation-transition {
-                    position:fixed; inset:-8px; z-index:4; opacity:0;
-                    pointer-events:none; background-color:#000;
-                    background-repeat:repeat; background-size:128px 128px;
-                }
-                #navigation-transition.play {
-                    will-change:opacity,transform;
-                    animation:rustcloud-navigation-return 480ms cubic-bezier(.2,.8,.2,1) both;
-                }
-                @media (prefers-reduced-motion:reduce) {
-                    #navigation-transition.play {
-                        animation:rustcloud-navigation-fade 220ms ease-out both;
-                    }
-                    @keyframes rustcloud-navigation-fade {
-                        0% { opacity:.35; }
-                        100% { opacity:0; }
-                    }
-                }
-                @keyframes rustcloud-navigation-return {
-                    0% { opacity:.5; transform:translate3d(-3px,0,0); }
-                    18% { opacity:.42; transform:translate3d(3px,0,0); }
-                    42% { opacity:.27; transform:translate3d(-1px,0,0); }
-                    72% { opacity:.12; transform:translate3d(0,0,0); }
-                    100% { opacity:0; transform:translate3d(0,0,0); }
-                }
                 #panel {
                     position: fixed; inset: 0 0 0 auto; z-index: 2;
                     width: min(390px, calc(100vw - 24px)); padding: 28px;
@@ -1062,6 +1082,7 @@ mod desktop {
                 .library-group-title {
                     margin:0 0 8px; color:#8d8d96; font-size:10px;
                     font-weight:700; letter-spacing:.13em; text-transform:uppercase;
+                    padding:0; border:0; background:none; cursor:pointer; text-align:left;
                 }
                 .library-item {
                     display:flex; align-items:center; gap:11px; width:100%;
@@ -1081,6 +1102,13 @@ mod desktop {
                 }
                 .library-pin:hover { color:#fff; background:#ffffff10; }
                 .library-pin.pinned { color:var(--accent); }
+                .library-pin::before {
+                    content:""; display:block; width:17px; height:17px; margin:auto; background:currentColor;
+                    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14 4 6 6-3 1-3 3 1 3-2 2-4-4-5 5 5-5-4-4 2-2 3 1 3-3z'/%3E%3C/svg%3E") center/contain no-repeat;
+                }
+                .library-pin.pinned::before {
+                    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m14 3 7 7-3.5 1.3-2.8 2.8 1.1 3.2-2.8 2.8-4-4-4.8 4.8-1.4-1.4L7.6 15l-4-4 2.8-2.8 3.2 1.1 2.8-2.8z'/%3E%3C/svg%3E");
+                }
                 .library-item img, .library-art-placeholder {
                     width:42px; height:42px; flex:none; border-radius:6px;
                     object-fit:cover; background:#ffffff12;
@@ -1137,7 +1165,7 @@ mod desktop {
                 :host([data-theme="riot-static"]) .station-nav-link {
                     justify-content:flex-start; gap:11px; padding:10px 12px;
                     border:0; border-radius:6px; color:#a6a7af;
-                    font:600 12px/1.2 var(--station-font); letter-spacing:0;
+                    font:600 13px/1.2 var(--station-font); letter-spacing:0;
                     text-transform:none; background:transparent; width:100%; text-align:left;
                 }
                 :host([data-theme="riot-static"]) .station-nav-link:hover {
@@ -1154,6 +1182,7 @@ mod desktop {
                 :host([data-theme="riot-static"]) .station-nav-count {
                     order:-1; width:17px; color:inherit; font-size:16px; text-align:center;
                 }
+                .station-nav-count svg { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
                 :host([data-theme="riot-static"]) #library-search {
                     padding:9px 10px; border:1px solid #303138; border-radius:6px;
                     background:#191a20; font:12px var(--station-font);
@@ -1166,7 +1195,7 @@ mod desktop {
                 }
                 :host([data-theme="riot-static"]) .library-item,
                 :host([data-theme="riot-static"]) .library-item-title {
-                    color:#d5d5da; font:600 11px/1.3 var(--station-font); text-transform:none;
+                    color:#d5d5da; font:600 12px/1.3 var(--station-font); text-transform:none;
                 }
                 :host([data-theme="riot-static"]) .library-item img,
                 :host([data-theme="riot-static"]) .library-art-placeholder {
@@ -1212,7 +1241,32 @@ mod desktop {
                     padding:0 12px; border-left:1px solid #303138;
                     font:600 11px var(--station-font); letter-spacing:0; text-transform:none;
                 }
+                #library-compact { border:0; background:none; color:#a6a7af; font-size:18px; cursor:pointer; }
+                @media (min-width:721px) {
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #library-panel,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #library-panel.open {
+                        width:68px; padding-inline:8px;
+                    }
+                    :host([data-theme="riot-static"][data-library-compact="true"]) .library-header {
+                        justify-content:center; padding:0 0 15px;
+                    }
+                    :host([data-theme="riot-static"][data-library-compact="true"]) .library-header > div:first-child,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #library-refresh,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) .station-nav-label,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #library-search,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #library-status,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #playlist-items,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #station-settings-label {
+                        display:none;
+                    }
+                    :host([data-theme="riot-static"][data-library-compact="true"]) .station-nav-link,
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #station-settings {
+                        justify-content:center; text-align:center; padding-inline:0;
+                    }
+                    :host([data-theme="riot-static"][data-library-compact="true"]) #station-center-header { left:68px; }
+                }
                 @media (max-width:720px) {
+                    #library-compact { display:none; }
                     :host([data-theme="riot-static"]) #station-center-header {
                         left:0; padding:0 16px 0 100px; grid-template-columns:minmax(0,1fr);
                     }
@@ -1229,6 +1283,67 @@ mod desktop {
                     }
                     :host([data-theme="riot-static"]) #library-panel.open { transform:translateX(0); }
                     :host([data-theme="riot-static"]) #library-close { display:block; }
+                }
+                :host([data-theme="riot-static"]) #library-panel,
+                :host([data-theme="riot-static"]) #library-panel.open {
+                    background:linear-gradient(135deg,#211a2d9c,#0d0e18a8);
+                    border-right-color:#ffffff20;
+                    backdrop-filter:blur(8px) saturate(1.12);
+                    box-shadow:inset -1px 0 #ffffff0a;
+                }
+                :host([data-theme="riot-static"]) #station-center-header {
+                    background:#0e0e16b8; border-bottom-color:#ffffff0d;
+                }
+                :host([data-theme="riot-static"]) #panel {
+                    background:#15131deF; border-left:1px solid #ffffff20;
+                    backdrop-filter:blur(16px); z-index:5;
+                }
+                :host([data-theme="riot-static"]) .card {
+                    border-radius:8px; box-shadow:none;
+                }
+                :host([data-theme="riot-static"]) #panel h1 {
+                    font-weight:700; letter-spacing:-.03em; text-transform:none; text-shadow:none;
+                }
+                :host([data-theme="riot-static"]) #panel .section-label {
+                    color:#aaa1b1; letter-spacing:.12em;
+                }
+                @media (max-width:720px) {
+                    :host([data-theme="riot-static"]) #library-launcher { display:none!important; }
+                    :host([data-theme="riot-static"]) #library-panel,
+                    :host([data-theme="riot-static"]) #library-panel.open {
+                        width:68px; padding:20px 6px; transform:none;
+                        box-shadow:inset -1px 0 #ffffff0a;
+                    }
+                    :host([data-theme="riot-static"]) .library-header {
+                        justify-content:center; padding:0 0 15px;
+                    }
+                    :host([data-theme="riot-static"]) .library-header > div:first-child {
+                        font-size:0;
+                    }
+                    :host([data-theme="riot-static"]) .library-header h2 {
+                        font-size:0;
+                    }
+                    :host([data-theme="riot-static"]) .library-header h2::before {
+                        content:"☾"; font-size:20px; color:var(--accent);
+                    }
+                    :host([data-theme="riot-static"]) #library-refresh,
+                    :host([data-theme="riot-static"]) #library-close,
+                    :host([data-theme="riot-static"]) .station-nav-label,
+                    :host([data-theme="riot-static"]) #library-search,
+                    :host([data-theme="riot-static"]) #library-status,
+                    :host([data-theme="riot-static"]) #playlist-items,
+                    :host([data-theme="riot-static"]) #station-settings-label { display:none; }
+                    :host([data-theme="riot-static"]) .station-nav-link,
+                    :host([data-theme="riot-static"]) #station-settings {
+                        justify-content:center; text-align:center; padding-inline:0;
+                    }
+                    :host([data-theme="riot-static"]) #station-center-header {
+                        left:68px; padding:0 16px;
+                    }
+                }
+                @media (prefers-reduced-motion:reduce) {
+                    :host([data-theme="riot-static"]) #panel,
+                    :host([data-theme="riot-static"]) #library-panel { transition:none; }
                 }
             </style>
             <header id="station-masthead">
@@ -1256,28 +1371,29 @@ mod desktop {
                 <div class="library-header">
                     <div><p class="eyebrow">Collection</p><h2>zodiac</h2></div>
                     <div class="library-actions">
+                        <button id="library-compact" type="button" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
                         <button class="library-action" id="library-refresh" aria-label="Refresh playlists" title="Refresh">↻</button>
                         <button class="library-action" id="library-close" aria-label="Close library">×</button>
                     </div>
                 </div>
                 <nav id="station-nav" aria-label="Station navigation">
-                    <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream">
-                        Following <span class="station-nav-count">⌂</span>
+                    <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream" aria-label="Following">
+                        <span class="station-nav-label">Following</span> <span class="station-nav-count" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
                     </a>
-                    <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">
-                        Home <span class="station-nav-count">◈</span>
+                    <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover" aria-label="Home">
+                        <span class="station-nav-label">Home</span> <span class="station-nav-count" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v9h-6v-6H9v6H3z"/></svg></span>
                     </a>
-                    <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes">
-                        Liked tracks <span class="station-nav-count">♡</span>
+                    <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes" aria-label="Liked tracks">
+                        <span class="station-nav-label">Liked tracks</span> <span class="station-nav-count" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-7.5a5 5 0 0 0 0-7z"/></svg></span>
                     </a>
-                    <button class="station-nav-link" id="station-local-files" type="button">
-                        Local files <span class="station-nav-count">♫</span>
+                    <button class="station-nav-link" id="station-local-files" type="button" aria-label="Your library">
+                        <span class="station-nav-label">Your library</span> <span class="station-nav-count" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5l3 14M19 5v14"/></svg></span>
                     </button>
                 </nav>
-                <input id="library-search" type="search" placeholder="Find a playlist" aria-label="Search playlists">
+                <input id="library-search" type="search" maxlength="512" placeholder="Find a playlist" aria-label="Search playlists">
                 <p id="library-status" role="status" aria-live="polite"></p>
                 <div id="playlist-items"><div class="library-empty">Press refresh to load your playlists.</div></div>
-                <div class="station-sidebar-foot"><button id="station-settings" type="button">⚙ &nbsp; Settings</button></div>
+                <div class="station-sidebar-foot"><button id="station-settings" type="button" aria-label="Settings">⚙ <span id="station-settings-label">&nbsp; Settings</span></button></div>
             </aside>
             <aside id="station-onair" aria-label="Currently playing">
                 <div class="station-onair-heading">On air <span id="station-play-state">● standby</span></div>
@@ -1304,7 +1420,6 @@ mod desktop {
                 </div>
             </aside>
             <div id="scrim"></div>
-            <div id="navigation-transition" aria-hidden="true"></div>
             <aside id="panel" role="dialog" aria-modal="true" aria-label="zodiac settings">
                 <div class="topline">
                     <div><p class="eyebrow">Personalize</p><h1>Settings</h1></div>
@@ -1342,6 +1457,21 @@ mod desktop {
                     </div>
                 </div>
                 <p class="section-label">Ambience</p>
+                <div class="card">
+                    <label class="title" for="galaxy-intensity">Galaxy intensity <output id="galaxy-intensity-value"></output></label>
+                    <div class="description">Adjust the brightness of the galaxy background.</div>
+                    <input id="galaxy-intensity" type="range" min="0" max="100" step="1" style="width:100%;margin-top:14px;accent-color:var(--accent)">
+                </div>
+                <div class="card row">
+                    <div>
+                        <div class="title">Galaxy motion</div>
+                        <div class="description">Animate the galaxy background. Windows reduced-motion settings take priority.</div>
+                    </div>
+                    <label class="switch" aria-label="Enable galaxy motion">
+                        <input id="galaxy-motion" type="checkbox">
+                        <span class="track"></span>
+                    </label>
+                </div>
                 <div class="card row">
                     <div>
                         <div class="title">Cover art glow</div>
@@ -1382,26 +1512,40 @@ mod desktop {
         `;
 
         document.documentElement.appendChild(host);
-        const navigationTransition = root.getElementById('navigation-transition');
-        navigationTransition.style.backgroundImage = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E")`;
-        navigationTransition.addEventListener('animationend', () => {
-            navigationTransition.classList.remove('play');
-        });
-        let lastNavigationTransitionAt = 0;
-        window.__RUSTCLOUD_NAVIGATION_TRANSITION__ = () => {
-            updateStationNavigation();
-            const now = performance.now();
-            if (now - lastNavigationTransitionAt < 500) return;
-            lastNavigationTransitionAt = now;
-            navigationTransition.classList.remove('play');
-            void navigationTransition.offsetWidth;
-            navigationTransition.classList.add('play');
-        };
         let lastSoundCloudRoute = window.location.href;
+        let routeGeneration = 0;
+        let pendingRouteObserver = null;
+        let pendingRouteTimer = null;
+        const clearPendingRouteTransition = () => {
+            if (pendingRouteObserver) pendingRouteObserver.disconnect();
+            if (pendingRouteTimer !== null) clearTimeout(pendingRouteTimer);
+            pendingRouteObserver = null;
+            pendingRouteTimer = null;
+        };
         const transitionToRoute = route => {
             if (route === lastSoundCloudRoute) return;
             lastSoundCloudRoute = route;
-            window.__RUSTCLOUD_NAVIGATION_TRANSITION__();
+            const generation = ++routeGeneration;
+            updateStationNavigation();
+            clearPendingRouteTransition();
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const container = document.querySelector('.l-container.l-content');
+            const previousMain = container?.querySelector('.l-main');
+            if (!container || !previousMain) return;
+            const previousPage = previousMain.firstElementChild;
+            pendingRouteObserver = new MutationObserver(() => {
+                const main = container.querySelector('.l-main');
+                if (!main?.firstElementChild ||
+                    (main === previousMain && main.firstElementChild === previousPage)) return;
+                clearPendingRouteTransition();
+                requestAnimationFrame(() => {
+                    if (generation === routeGeneration && main.isConnected) {
+                        window.__zcloudAnimatePage(main);
+                    }
+                });
+            });
+            pendingRouteObserver.observe(container, { childList:true, subtree:true });
+            pendingRouteTimer = setTimeout(clearPendingRouteTransition, 2000);
         };
         const originalPushState = window.history.pushState;
         const originalReplaceState = window.history.replaceState;
@@ -1417,15 +1561,6 @@ mod desktop {
         };
         window.addEventListener('popstate', () => transitionToRoute(window.location.href));
         window.addEventListener('hashchange', () => transitionToRoute(window.location.href));
-        document.addEventListener('click', event => {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            const anchor = event.target instanceof Element && event.target.closest('a[href]');
-            if (!anchor || (anchor.target && anchor.target !== '_self')) return;
-            const destination = new URL(anchor.href, window.location.href);
-            if (destination.origin === window.location.origin) {
-                transitionToRoute(destination.href);
-            }
-        });
         window.__RUSTCLOUD_RENDER_BLOCKED_COUNT__ = () => {
             const display = root.getElementById('blocked-count');
             const count = Number(window.__RUSTCLOUD_BLOCKED_COUNT__) || 0;
@@ -1460,6 +1595,9 @@ mod desktop {
         const scrim = root.getElementById('scrim');
         const adblock = root.getElementById('adblock');
         const coverGlow = root.getElementById('cover-glow');
+        const galaxyMotion = root.getElementById('galaxy-motion');
+        const galaxyIntensity = root.getElementById('galaxy-intensity');
+        const galaxyIntensityValue = root.getElementById('galaxy-intensity-value');
         const fullPlaylistShuffle = root.getElementById('full-playlist-shuffle');
         const discordRichPresence = root.getElementById('discord-rich-presence');
         const shuffleStatus = root.getElementById('shuffle-status');
@@ -1504,22 +1642,19 @@ mod desktop {
                 color:var(--rustcloud-text)!important;
             }
             html[data-rustcloud-theme] {
-                scrollbar-color:var(--rustcloud-edge) var(--rustcloud-page);
+                scrollbar-width:none;
             }
-            html[data-rustcloud-theme]::-webkit-scrollbar,
+            html[data-rustcloud-theme]::-webkit-scrollbar { display:none; }
             html[data-rustcloud-theme] *::-webkit-scrollbar {
                 width:12px; height:12px;
             }
-            html[data-rustcloud-theme]::-webkit-scrollbar-track,
             html[data-rustcloud-theme] *::-webkit-scrollbar-track {
                 background:var(--rustcloud-page);
             }
-            html[data-rustcloud-theme]::-webkit-scrollbar-thumb,
             html[data-rustcloud-theme] *::-webkit-scrollbar-thumb {
                 border:3px solid var(--rustcloud-page); border-radius:999px;
                 background:var(--rustcloud-edge);
             }
-            html[data-rustcloud-theme]::-webkit-scrollbar-thumb:hover,
             html[data-rustcloud-theme] *::-webkit-scrollbar-thumb:hover {
                 background:var(--rustcloud-accent);
             }
@@ -1533,6 +1668,11 @@ mod desktop {
             :root[data-rustcloud-theme="riot-static"] body {
                 box-sizing:border-box!important;
                 padding:164px 292px var(--station-player-height,76px) 236px!important;
+            }
+            @media (min-width:721px) {
+                :root[data-rustcloud-theme="riot-static"][data-sidebar-compact="true"] body {
+                    padding-left:68px!important;
+                }
             }
             :root[data-rustcloud-theme="riot-static"] body .header,
             :root[data-rustcloud-theme="riot-static"] body .header__inner,
@@ -1857,7 +1997,7 @@ mod desktop {
             }
             :root[data-rustcloud-theme="riot-static"] body {
                 padding:65px 0 var(--station-player-height,76px) 215px!important;
-                background:#0c0d12!important;
+                background:transparent!important;
                 font-family:var(--rustcloud-font)!important;
             }
             :root[data-rustcloud-theme="riot-static"] body .l-container.l-content {
@@ -1894,8 +2034,8 @@ mod desktop {
                     border:0!important;
                 }
                 :root[data-rustcloud-theme="riot-static"] body .playControls__inner {
-                    background:linear-gradient(180deg,#ffffff08,#ffffff00),rgba(16,17,22,.9)!important;
-                    backdrop-filter:blur(20px) saturate(1.15)!important;
+                    background:linear-gradient(180deg,#ffffff12,#ffffff02),rgba(16,17,26,.55)!important;
+                    backdrop-filter:blur(8px) saturate(1.12)!important;
                     border-top:1px solid #ffffff1a!important;
                 }
                 :root[data-rustcloud-theme="riot-static"] body .playControls__bg,
@@ -2017,18 +2157,22 @@ mod desktop {
             :root[data-rustcloud-theme="riot-static"] body .playControls__next::after {
                 content:""; position:absolute; inset:0; margin:auto;
                 width:15px; height:15px; background:currentColor;
-                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5v14M19 5 8 12l11 7z'/%3E%3C/svg%3E") center/contain no-repeat;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 5v14M18 5l-8 7 8 7'/%3E%3C/svg%3E") center/contain no-repeat;
             }
             :root[data-rustcloud-theme="riot-static"] body .playControls__next::after {
                 transform:scaleX(-1);
             }
             :root[data-rustcloud-theme="riot-static"] body .shuffleControl::after,
             :root[data-rustcloud-theme="riot-static"] body .repeatControl::after {
-                position:absolute; inset:0; display:grid; place-items:center;
-                font:16px/1 var(--rustcloud-font)!important; text-indent:0!important;
+                content:""; position:absolute; inset:0; margin:auto; width:17px; height:17px;
+                background:currentColor; text-indent:0!important;
             }
-            :root[data-rustcloud-theme="riot-static"] body .shuffleControl::after { content:"⤨"; }
-            :root[data-rustcloud-theme="riot-static"] body .repeatControl::after { content:"↻"; }
+            :root[data-rustcloud-theme="riot-static"] body .shuffleControl::after {
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h3c4 0 6 10 10 10h3m-3-3 3 3-3 3M4 17h3c1.5 0 2.8-1.5 4-3.5M14 8.5C15 7.5 16 7 17 7h3m-3-3 3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .repeatControl::after {
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1'/%3E%3C/svg%3E") center/contain no-repeat;
+            }
             :root[data-rustcloud-theme="riot-static"] body .shuffleControl.m-shuffling,
             :root[data-rustcloud-theme="riot-static"] body .repeatControl.m-all,
             :root[data-rustcloud-theme="riot-static"] body .repeatControl.m-one {
@@ -2049,12 +2193,12 @@ mod desktop {
                 display:none!important;
             }
             :root[data-rustcloud-theme="riot-static"] body .playControls__play::after {
-                content:"▶"; position:absolute; inset:0; display:grid; place-items:center;
-                font:12px/1 var(--rustcloud-font); text-indent:0; color:#1a100c;
+                content:""; position:absolute; inset:7px; background:#1a100c;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4.5Q7 3 8.5 3.8l11 6.6q2.2 1.6 0 3.2l-11 6.6Q7 21 7 19.5z'/%3E%3C/svg%3E") center/contain no-repeat;
             }
             :root[data-rustcloud-theme="riot-static"] body .playControls__play.playing::after {
-                content:""; inset:9px; background:#1a100c;
-                mask:linear-gradient(to right,#000 0 35%,transparent 35% 65%,#000 65% 100%);
+                content:""; inset:8px; background:#1a100c;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='4' width='4' height='16' rx='1.2'/%3E%3Crect x='14' y='4' width='4' height='16' rx='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
             }
             :root[data-rustcloud-theme="riot-static"] body .playControls__timeline {
                 grid-column:2; grid-row:2; width:100%!important; min-width:0;
@@ -2062,7 +2206,7 @@ mod desktop {
             }
             :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__timePassed,
             :root[data-rustcloud-theme="riot-static"] body .playbackTimeline__duration {
-                color:#898a94!important; font-size:10px!important;
+                color:#b5b3bd!important; font-size:10px!important; font-variant-numeric:tabular-nums;
             }
             :root[data-rustcloud-theme="riot-static"] body .playControls__volume {
                 grid-column:3; grid-row:1 / 3; display:flex!important;
@@ -2089,7 +2233,15 @@ mod desktop {
             }
             :root[data-rustcloud-theme="riot-static"] body .zcloud-volume input {
                 width:120px; min-width:0; height:20px; padding:0; margin:0; cursor:pointer;
-                accent-color:var(--rustcloud-accent);
+                appearance:none; background:transparent;
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-volume input::-webkit-slider-runnable-track {
+                height:4px; border-radius:4px;
+                background:linear-gradient(to right,var(--rustcloud-accent) var(--range-fill,0%),#3a3b45 var(--range-fill,0%));
+            }
+            :root[data-rustcloud-theme="riot-static"] body .zcloud-volume input::-webkit-slider-thumb {
+                appearance:none; width:10px; height:10px; margin-top:-3px; border:0;
+                border-radius:50%; background:var(--rustcloud-accent);
             }
             :root[data-rustcloud-theme="riot-static"] body .zcloud-volume output {
                 flex:none; min-width:28px; text-align:right;
@@ -2239,7 +2391,7 @@ mod desktop {
             }
             @media (max-width:720px) {
                 :root[data-rustcloud-theme="riot-static"] body {
-                    padding-left:0!important; padding-right:0!important;
+                    padding-left:68px!important; padding-right:0!important;
                 }
                 :root[data-rustcloud-theme="riot-static"] body .l-container.l-content {
                     padding:20px 16px 0!important;
@@ -2253,6 +2405,30 @@ mod desktop {
                 }
                 :root[data-rustcloud-theme="riot-static"] body .zcloud-volume {
                     display:none;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .modular-home-mixed-selection .tileGallery__sliderPanelSlide {
+                    flex:0 0 50%!important; padding-right:10px!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .announcements {
+                    max-width:calc(100vw - 68px)!important;
+                }
+            }
+            @media (max-width:540px) {
+                :root[data-rustcloud-theme="riot-static"] body .selectionPlaylistBanner {
+                    height:auto!important;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .selectionPlaylistBanner .selectionPlaylistBanner {
+                    display:flex; flex-direction:column; gap:12px;
+                    box-sizing:border-box; padding:12px;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .selectionPlaylistBanner__artwork {
+                    position:relative!important; inset:auto!important;
+                    width:min(180px,100%)!important; height:auto!important; aspect-ratio:1;
+                }
+                :root[data-rustcloud-theme="riot-static"] body .selectionPlaylistBannerTrackList,
+                :root[data-rustcloud-theme="riot-static"] body .selectionPlaylistBannerTrackList__listArea {
+                    position:relative!important; inset:auto!important;
+                    width:100%!important; height:180px!important;
                 }
             }
         `;
@@ -2314,6 +2490,7 @@ mod desktop {
         let shuffleStatusTimer = null;
         let libraryItems = [];
         let libraryLoadPromise = null;
+        const collapsedLibraryGroups = new Set();
         const playlistPinsKey = 'rustcloud.playlist-pins.v1';
         let pinnedPlaylistUrls = new Set();
 
@@ -2333,7 +2510,17 @@ mod desktop {
             }
         };
         root.getElementById('station-local-files').addEventListener('click', () => {
+            sendLibrary();
             post({ type:'openLocalFiles' });
+        });
+        root.getElementById('library-compact').addEventListener('click', event => {
+            const compact = host.dataset.libraryCompact !== 'true';
+            host.dataset.libraryCompact = String(compact);
+            document.documentElement.dataset.sidebarCompact = String(compact);
+            event.currentTarget.setAttribute('aria-expanded', String(!compact));
+            event.currentTarget.setAttribute('aria-label', compact ? 'Expand sidebar' : 'Collapse sidebar');
+            event.currentTarget.textContent = compact ? '›' : '‹';
+            sendLibrary();
         });
         const toggleSettings = () => {
             setLibraryOpen(false);
@@ -2503,6 +2690,9 @@ mod desktop {
             const input = control.querySelector('input');
             const output = control.querySelector('output');
             if (input.value !== String(percent)) input.value = String(percent);
+            if (input.style.getPropertyValue('--range-fill') !== `${percent}%`) {
+                input.style.setProperty('--range-fill', `${percent}%`);
+            }
             if (output.textContent !== `${percent}%`) output.textContent = `${percent}%`;
         };
         const stationPlaybackObserver = new MutationObserver(() => {
@@ -2684,6 +2874,55 @@ mod desktop {
                 libraryStatus.textContent = 'Could not open this page without stopping playback.';
             }
         };
+        const sendLibrary = () => post({
+            type: 'librarySnapshot',
+            items: libraryItems.map(item => ({
+                title: item.title, url: item.url, artwork: item.artwork || '',
+                pinned: pinnedPlaylistUrls.has(item.url), kind:item.kind
+            })),
+            sidebar: {
+                compact:host.dataset.libraryCompact === 'true',
+                query:librarySearch.value,
+                collapsed:[...collapsedLibraryGroups],
+                status:libraryStatus.textContent,
+                scrollbar:Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+            }
+        });
+        window.__RUSTCLOUD_SEND_LIBRARY__ = sendLibrary;
+        window.addEventListener('resize', sendLibrary);
+        window.__RUSTCLOUD_SIDEBAR_ACTION__ = (action, value) => {
+            if (action === 'compact') {
+                if ((host.dataset.libraryCompact === 'true') !== (value === 'true')) {
+                    root.getElementById('library-compact').click();
+                }
+            } else if (action === 'search') {
+                librarySearch.value = value;
+                renderLibrary();
+            } else if (action === 'group' && ['pinned', 'created', 'saved'].includes(value)) {
+                if (collapsedLibraryGroups.has(value)) collapsedLibraryGroups.delete(value);
+                else collapsedLibraryGroups.add(value);
+                renderLibrary();
+            } else if (action === 'refresh') {
+                libraryRefresh.click();
+            }
+        };
+        new MutationObserver(sendLibrary).observe(libraryStatus, { childList:true, characterData:true, subtree:true });
+        window.__RUSTCLOUD_NAVIGATE__ = route => {
+            if (['/discover', '/you/stream', '/you/likes'].includes(route)) navigateSoundCloud(route);
+        };
+        window.__RUSTCLOUD_OPEN_PLAYLIST__ = url => {
+            if (libraryItems.some(item => item.url === url)) navigateSoundCloud(url);
+        };
+        window.__RUSTCLOUD_SET_PLAYLIST_PIN__ = (url, pinned) => {
+            if (!libraryItems.some(item => item.url === url)) return;
+            if (pinned) pinnedPlaylistUrls.add(url); else pinnedPlaylistUrls.delete(url);
+            try {
+                localStorage.setItem(playlistPinsKey, JSON.stringify([...pinnedPlaylistUrls]));
+            } catch (error) {
+                console.warn('[zodiac] Could not save pinned playlists:', error);
+            }
+            renderLibrary();
+        };
         root.getElementById('station-search-form').addEventListener('submit', event => {
             event.preventDefault();
             const query = stationSearch.value.trim();
@@ -2700,6 +2939,7 @@ mod desktop {
             navigateSoundCloud(link.href);
         }));
         const renderLibrary = () => {
+            sendLibrary();
             const query = librarySearch.value.trim().toLocaleLowerCase();
             const filtered = libraryItems.filter(item => item.title.toLocaleLowerCase().includes(query));
             playlistItemsElement.replaceChildren();
@@ -2720,12 +2960,21 @@ mod desktop {
 
                 const group = document.createElement('section');
                 group.className = 'library-group';
-                const heading = document.createElement('h3');
+                const heading = document.createElement('button');
+                heading.type = 'button';
                 heading.className = 'library-group-title';
-                heading.textContent = label;
+                const collapsed = collapsedLibraryGroups.has(kind);
+                heading.textContent = `${collapsed ? '›' : '⌄'} ${label} (${items.length})`;
+                heading.setAttribute('aria-expanded', String(!collapsed));
+                heading.addEventListener('click', () => {
+                    if (collapsedLibraryGroups.has(kind)) collapsedLibraryGroups.delete(kind);
+                    else collapsedLibraryGroups.add(kind);
+                    renderLibrary();
+                });
                 group.appendChild(heading);
 
                 for (const item of items) {
+                    if (collapsed) break;
                     const row = document.createElement('div');
                     row.className = 'library-item-row';
                     const button = document.createElement('button');
@@ -2758,7 +3007,7 @@ mod desktop {
                     pin.className = 'library-pin';
                     pin.type = 'button';
                     pin.classList.toggle('pinned', pinnedPlaylistUrls.has(item.url));
-                    pin.textContent = pinnedPlaylistUrls.has(item.url) ? '◆' : '◇';
+                    pin.setAttribute('aria-pressed', String(pinnedPlaylistUrls.has(item.url)));
                     pin.title = pinnedPlaylistUrls.has(item.url) ? 'Unpin playlist' : 'Pin playlist';
                     pin.setAttribute('aria-label',
                         `${pinnedPlaylistUrls.has(item.url) ? 'Unpin' : 'Pin'} playlist ${item.title}`
@@ -3163,6 +3412,9 @@ mod desktop {
 
         adblock.checked = settings.ad_block_enabled !== false;
         coverGlow.checked = settings.cover_glow_enabled === true;
+        galaxyMotion.checked = settings.galaxy_motion_enabled !== false;
+        galaxyIntensity.value = settings.galaxy_intensity;
+        galaxyIntensityValue.textContent = `${settings.galaxy_intensity}%`;
         fullPlaylistShuffle.checked = settings.full_playlist_shuffle_enabled === true;
         discordRichPresence.checked = settings.discord_rich_presence_enabled !== false;
         colorPicker.value = settings.accent_color;
@@ -3195,7 +3447,7 @@ mod desktop {
         } catch (error) {
             console.warn('[zodiac] Could not read pinned playlists:', error);
         }
-        if (libraryItems.length) renderLibrary();
+        if (libraryItems.length) renderLibrary(); else sendLibrary();
         libraryLauncher.addEventListener('click', () => {
             setLibraryOpen(!libraryPanel.classList.contains('open'));
         });
@@ -3445,6 +3697,20 @@ mod desktop {
                 document.addEventListener('DOMContentLoaded', observeArtworkRoot, { once: true });
             }
         };
+        galaxyMotion.addEventListener('change', () => {
+            settings.galaxy_motion_enabled = galaxyMotion.checked;
+            window.__zcloudGalaxySetMotion(galaxyMotion.checked);
+            post({ type: 'galaxyMotion', enabled: galaxyMotion.checked });
+        });
+        galaxyIntensity.addEventListener('input', () => {
+            const value = Number(galaxyIntensity.value);
+            galaxyIntensityValue.textContent = `${value}%`;
+            window.__zcloudGalaxySetIntensity(value);
+        });
+        galaxyIntensity.addEventListener('change', () => {
+            settings.galaxy_intensity = Number(galaxyIntensity.value);
+            post({ type: 'galaxyIntensity', value: settings.galaxy_intensity });
+        });
         coverGlow.addEventListener('change', () => {
             settings.cover_glow_enabled = coverGlow.checked;
             observeArtworkRoot();
@@ -3581,7 +3847,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
         LocalPlaying,
         LocalCleared,
         LocalReady,
+        GalaxyMotionChanged,
         SoundCloudPlaying,
+        LibrarySnapshot(Vec<LibraryPlaylist>, SidebarState),
+        SidebarAction(String, String),
+        OpenPlaylist(String),
+        PinPlaylist(String, bool),
+        OpenRoute(String),
+        OpenSettings,
     }
 
     struct App {
@@ -3592,6 +3865,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
         local_visible: bool,
         local_active: bool,
         local_ready: bool,
+        library_snapshot: Vec<LibraryPlaylist>,
+        sidebar_state: SidebarState,
         block_test: bool,
         event_proxy: EventLoopProxy<UserEvent>,
         filter_engine: Arc<RwLock<Engine>>,
@@ -3645,12 +3920,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 if let Err(error) = local.set_bounds(bounds) {
                     eprintln!("Could not resize the local files view: {error}");
                 }
+
                 if self.local_ready {
                     match self.settings.lock() {
                         Ok(settings) => match serde_json::to_string(&settings.accent_color) {
                             Ok(color) => {
                                 let script = format!(
-                                    "window.__zcloudSetView({compact},{show_local_player});window.__zcloudSetAccent({color});"
+                                    "window.__zcloudSetView({compact},{show_local_player},{},{top});window.__zcloudSetAccent({color});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});",
+                                    size.height, settings.galaxy_motion_enabled, settings.galaxy_intensity
                                 );
                                 if let Err(error) = local.evaluate_script(&script) {
                                     eprintln!("Could not update the local files view: {error}");
@@ -3664,6 +3941,36 @@ The requests are answered locally; they are not sent to those hosts.</p>
             }
             if let Err(error) = local.set_visible(visible) {
                 eprintln!("Could not change local files visibility: {error}");
+            }
+            if !self.local_visible {
+                if let Some(webview) = &self.webview {
+                    if let Err(error) = webview.evaluate_script("window.__zcloudGalaxySync?.();") {
+                        eprintln!("Could not synchronize the galaxy: {error}");
+                    }
+                }
+            }
+        }
+
+        fn update_local_library(&self) {
+            if !self.local_ready {
+                return;
+            }
+            if let Some(local) = &self.local_webview {
+                match (
+                    serde_json::to_string(&self.library_snapshot),
+                    serde_json::to_string(&self.sidebar_state),
+                ) {
+                    (Ok(items), Ok(sidebar)) => {
+                        if let Err(error) = local.evaluate_script(&format!(
+                            "window.__zcloudSetPlaylists({items}, {sidebar});"
+                        )) {
+                            eprintln!("Could not update the unified library: {error}");
+                        }
+                    }
+                    (Err(error), _) | (_, Err(error)) => {
+                        eprintln!("Could not encode the playlist library: {error}")
+                    }
+                }
             }
         }
     }
@@ -3757,6 +4064,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
             let local_event_proxy = self.event_proxy.clone();
             let local_webview = match WebViewBuilder::new_with_web_context(&mut web_context)
+                .with_initialization_script(format!("{GALAXY_SCRIPT}\n{PAGE_TRANSITION_SCRIPT}"))
                 .with_custom_protocol("zcloudfiles".to_string(), |_id, request| {
                     if request.method() == wry::http::Method::GET && request.uri().path() == "/" {
                         wry::http::Response::builder()
@@ -3782,6 +4090,26 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         Ok(LocalFilesMessage::Playing) => UserEvent::LocalPlaying,
                         Ok(LocalFilesMessage::Cleared) => UserEvent::LocalCleared,
                         Ok(LocalFilesMessage::Ready) => UserEvent::LocalReady,
+                        Ok(LocalFilesMessage::OpenPlaylist { url }) => UserEvent::OpenPlaylist(url),
+                        Ok(LocalFilesMessage::PinPlaylist { url, pinned }) => {
+                            UserEvent::PinPlaylist(url, pinned)
+                        }
+                        Ok(LocalFilesMessage::OpenRoute { route }) => UserEvent::OpenRoute(route),
+                        Ok(LocalFilesMessage::OpenSettings) => UserEvent::OpenSettings,
+                        Ok(LocalFilesMessage::SidebarAction { action, value }) => {
+                            let valid = match action.as_str() {
+                                "compact" => value == "true" || value == "false",
+                                "search" => value.len() <= 2048,
+                                "group" => matches!(value.as_str(), "pinned" | "created" | "saved"),
+                                "refresh" => value.is_empty(),
+                                _ => false,
+                            };
+                            if !valid {
+                                eprintln!("Ignored invalid sidebar action.");
+                                return;
+                            }
+                            UserEvent::SidebarAction(action, value)
+                        }
                         Err(error) => {
                             eprintln!("Ignored invalid local files message: {error}");
                             return;
@@ -3847,8 +4175,18 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
                 UserEvent::OpenLocalFiles => {
                     if self.local_webview.is_some() {
+                        let was_visible = self.local_visible;
                         self.local_visible = true;
                         self.update_local_view();
+                        if !was_visible && self.local_ready {
+                            if let Some(local) = &self.local_webview {
+                                if let Err(error) = local.evaluate_script(
+                                    "window.__zcloudGalaxySync?.();window.__zcloudAnimatePage?.(document.querySelector('main'));",
+                                ) {
+                                    eprintln!("Could not animate the local library: {error}");
+                                }
+                            }
+                        }
                     }
                     if let Some(local) = &self.local_webview {
                         if let Err(error) = local.focus() {
@@ -3863,9 +4201,17 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     }
                 }
                 UserEvent::ShowSoundCloud => {
+                    let was_visible = self.local_visible;
                     self.local_visible = false;
                     self.update_local_view();
                     if let Some(webview) = &self.webview {
+                        if was_visible {
+                            if let Err(error) = webview.evaluate_script(
+                                "window.__zcloudAnimatePage?.(document.querySelector('.l-main'));",
+                            ) {
+                                eprintln!("Could not animate the SoundCloud page: {error}");
+                            }
+                        }
                         if let Err(error) = webview.focus() {
                             eprintln!("Could not focus SoundCloud: {error}");
                         }
@@ -3890,7 +4236,25 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 UserEvent::LocalReady => {
                     self.local_ready = true;
                     self.update_local_view();
+                    self.update_local_library();
+                    if self.local_visible {
+                        if let Some(local) = &self.local_webview {
+                            if let Err(error) = local.evaluate_script(
+                                "window.__zcloudAnimatePage?.(document.querySelector('main'));",
+                            ) {
+                                eprintln!("Could not animate the local library: {error}");
+                            }
+                        }
+                    }
+                    if let Some(webview) = &self.webview {
+                        if let Err(error) =
+                            webview.evaluate_script("window.__RUSTCLOUD_SEND_LIBRARY__?.();")
+                        {
+                            eprintln!("Could not request the playlist library: {error}");
+                        }
+                    }
                 }
+                UserEvent::GalaxyMotionChanged => self.update_local_view(),
                 UserEvent::SoundCloudPlaying => {
                     if self.local_active {
                         if let Some(local) = &self.local_webview {
@@ -3902,6 +4266,100 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         }
                         self.local_active = false;
                         self.update_local_view();
+                    }
+                }
+                UserEvent::LibrarySnapshot(items, sidebar) => {
+                    self.library_snapshot = items;
+                    self.sidebar_state = sidebar;
+                    self.update_local_library();
+                }
+                UserEvent::SidebarAction(action, value) => {
+                    if let Some(webview) = &self.webview {
+                        match (
+                            serde_json::to_string(&action),
+                            serde_json::to_string(&value),
+                        ) {
+                            (Ok(action), Ok(value)) => {
+                                let script = format!(
+                                    "window.__RUSTCLOUD_SIDEBAR_ACTION__?.({action},{value});"
+                                );
+                                if let Err(error) = webview.evaluate_script(&script) {
+                                    eprintln!("Could not update the SoundCloud sidebar: {error}");
+                                }
+                            }
+                            (Err(error), _) | (_, Err(error)) => {
+                                eprintln!("Could not encode sidebar action: {error}")
+                            }
+                        }
+                    }
+                }
+                UserEvent::OpenPlaylist(url) => {
+                    if let Some(webview) = &self.webview {
+                        if let Ok(url) = serde_json::to_string(&url) {
+                            let script = format!(
+                                "if (window.location.href === {url}) \
+                                 window.__zcloudAnimatePage?.(document.querySelector('.l-main'));\
+                                 window.__RUSTCLOUD_OPEN_PLAYLIST__?.({url});"
+                            );
+                            if let Err(error) = webview.evaluate_script(&script) {
+                                eprintln!("Could not open the playlist: {error}");
+                                return;
+                            }
+                            self.local_visible = false;
+                            self.update_local_view();
+                            if let Err(error) = webview.focus() {
+                                eprintln!("Could not focus SoundCloud: {error}");
+                            }
+                        }
+                    }
+                }
+                UserEvent::PinPlaylist(url, pinned) => {
+                    if let Some(webview) = &self.webview {
+                        if let Ok(url) = serde_json::to_string(&url) {
+                            let script =
+                                format!("window.__RUSTCLOUD_SET_PLAYLIST_PIN__?.({url},{pinned});");
+                            if let Err(error) = webview.evaluate_script(&script) {
+                                eprintln!("Could not update the playlist pin: {error}");
+                            }
+                        }
+                    }
+                }
+                UserEvent::OpenRoute(route) => {
+                    if !matches!(route.as_str(), "/discover" | "/you/stream" | "/you/likes") {
+                        eprintln!("Ignored invalid library navigation route.");
+                        return;
+                    }
+                    if let Some(webview) = &self.webview {
+                        if let Ok(route) = serde_json::to_string(&route) {
+                            let script = format!(
+                                "if (window.location.href === new URL({route}, window.location.href).href) \
+                                 window.__zcloudAnimatePage?.(document.querySelector('.l-main'));\
+                                 window.__RUSTCLOUD_NAVIGATE__?.({route});"
+                            );
+                            if let Err(error) = webview.evaluate_script(&script) {
+                                eprintln!("Could not navigate SoundCloud: {error}");
+                                return;
+                            }
+                            self.local_visible = false;
+                            self.update_local_view();
+                            if let Err(error) = webview.focus() {
+                                eprintln!("Could not focus SoundCloud: {error}");
+                            }
+                        }
+                    }
+                }
+                UserEvent::OpenSettings => {
+                    self.local_visible = false;
+                    self.update_local_view();
+                    if let Some(webview) = &self.webview {
+                        if let Err(error) =
+                            webview.evaluate_script("window.__RUSTCLOUD_TOGGLE_SETTINGS__?.();")
+                        {
+                            eprintln!("Could not open zodiac settings: {error}");
+                        }
+                        if let Err(error) = webview.focus() {
+                            eprintln!("Could not focus SoundCloud: {error}");
+                        }
                     }
                 }
             }
@@ -4064,6 +4522,10 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     eprintln!("Ignoring invalid saved theme.");
                     settings.theme = AppSettings::default().theme;
                 }
+                if settings.galaxy_intensity > 100 {
+                    eprintln!("Ignoring invalid saved galaxy intensity.");
+                    settings.galaxy_intensity = AppSettings::default().galaxy_intensity;
+                }
                 settings
             }
             Err(error) => {
@@ -4109,8 +4571,10 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn settings_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
         Ok(format!(
-            "window.__RUSTCLOUD_SETTINGS__={};\n{}",
+            "window.__RUSTCLOUD_SETTINGS__={};\n{}\n{}\n{}",
             serde_json::to_string(settings)?,
+            GALAXY_SCRIPT,
+            PAGE_TRANSITION_SCRIPT,
             SETTINGS_UI_SCRIPT
         ))
     }
@@ -4132,6 +4596,28 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let event = match &message {
             SettingsMessage::OpenLocalFiles => Some(UserEvent::OpenLocalFiles),
             SettingsMessage::SoundCloudPlaying => Some(UserEvent::SoundCloudPlaying),
+            SettingsMessage::LibrarySnapshot { items, sidebar } => {
+                if items.len() > 2_000
+                    || sidebar.query.len() > 2048
+                    || sidebar.status.len() > 1024
+                    || sidebar.scrollbar > 100
+                    || sidebar.collapsed.len() > 3
+                    || sidebar
+                        .collapsed
+                        .iter()
+                        .any(|group| !matches!(group.as_str(), "pinned" | "created" | "saved"))
+                    || items.iter().any(|item| {
+                        item.title.len() > 512
+                            || item.url.len() > 2048
+                            || item.artwork.len() > 2048
+                            || !matches!(item.kind.as_str(), "created" | "saved")
+                    })
+                {
+                    eprintln!("Ignored an oversized playlist library.");
+                    return;
+                }
+                Some(UserEvent::LibrarySnapshot(items.clone(), sidebar.clone()))
+            }
             _ => None,
         };
         if let Some(event) = event {
@@ -4189,6 +4675,22 @@ The requests are answered locally; they are not sent to those hosts.</p>
             SettingsMessage::CoverGlow { enabled } => {
                 settings.cover_glow_enabled = enabled;
             }
+            SettingsMessage::GalaxyMotion { enabled } => {
+                settings.galaxy_motion_enabled = enabled;
+                if let Err(error) = event_proxy.send_event(UserEvent::GalaxyMotionChanged) {
+                    eprintln!("Could not synchronize galaxy motion: {error}");
+                }
+            }
+            SettingsMessage::GalaxyIntensity { value } => {
+                if value > 100 {
+                    eprintln!("Ignored invalid galaxy intensity.");
+                    return;
+                }
+                settings.galaxy_intensity = value;
+                if let Err(error) = event_proxy.send_event(UserEvent::GalaxyMotionChanged) {
+                    eprintln!("Could not synchronize galaxy intensity: {error}");
+                }
+            }
             SettingsMessage::FullPlaylistShuffle { enabled } => {
                 settings.full_playlist_shuffle_enabled = enabled;
             }
@@ -4199,7 +4701,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             }
             SettingsMessage::TrackUpdate { .. } => unreachable!(),
-            SettingsMessage::OpenLocalFiles | SettingsMessage::SoundCloudPlaying => unreachable!(),
+            SettingsMessage::OpenLocalFiles
+            | SettingsMessage::SoundCloudPlaying
+            | SettingsMessage::LibrarySnapshot { .. } => unreachable!(),
         }
         save_settings(&settings);
     }
@@ -4359,6 +4863,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
             local_visible: false,
             local_active: false,
             local_ready: false,
+            library_snapshot: Vec::new(),
+            sidebar_state: SidebarState::default(),
             block_test: std::env::args().any(|arg| arg == "--block-test"),
             event_proxy,
             filter_engine,
@@ -4376,6 +4882,16 @@ The requests are answered locally; they are not sent to those hosts.</p>
             is_valid_theme, legacy_webview_data_directory, parse_time_millis,
             presence_timestamps_at, AppSettings, PlaybackTrack,
         };
+
+        #[test]
+        fn galaxy_intensity_defaults_for_existing_settings_and_round_trips() {
+            let mut settings: AppSettings = serde_json::from_str("{}").unwrap();
+            assert_eq!(settings.galaxy_intensity, 100);
+            settings.galaxy_intensity = 35;
+            let encoded = serde_json::to_string(&settings).unwrap();
+            let decoded: AppSettings = serde_json::from_str(&encoded).unwrap();
+            assert_eq!(decoded.galaxy_intensity, 35);
+        }
 
         #[test]
         fn reuses_legacy_webview_profile_unless_a_zodiac_profile_exists() {

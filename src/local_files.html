@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
-<title>zodiac - Local files</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob: https://*.sndcdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>zodiac - Your library</title>
 <style>
   :root { color-scheme:dark; font-family:"Segoe UI",sans-serif; background:#0c0d12; color:#f0f0f2; --accent:#9dc4fa; }
   * { box-sizing:border-box; }
@@ -13,38 +13,73 @@
   button { cursor:pointer; color:inherit; }
   button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .layout { display:grid; grid-template-columns:215px minmax(0,1fr); height:100vh; }
-  aside { padding:25px 13px; background:#111116; border-right:1px solid #22232a; }
+  aside { min-width:0; overflow:auto; display:flex; flex-direction:column; padding:25px 13px; background:linear-gradient(135deg,#211a2d9c,#0d0e18a8); border-right:1px solid #ffffff20; backdrop-filter:blur(8px) saturate(1.12); box-shadow:inset -1px 0 #ffffff0a; }
+  aside > * { flex-shrink:0; }
   .brand { margin:0 12px 27px; font-size:17px; font-weight:700; letter-spacing:.25em; text-transform:uppercase; }
-  .nav { width:100%; padding:11px 12px; border:0; border-radius:6px; background:none; color:#a6a7af; text-align:left; font-size:12px; font-weight:600; }
-  .nav:hover { color:white; background:#202127; }
+  .nav { width:100%; padding:11px 12px; border:0; border-radius:6px; background:none; color:#a6a7af; text-align:left; font-size:13px; font-weight:600; }
+  .nav:hover { color:white; background:#ffffff0b; }
   .nav.active { background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),color-mix(in srgb,var(--accent) 4%,transparent)); color:white; box-shadow:inset 2px 0 var(--accent); }
+  #settings { margin-top:auto; }
   main { overflow:auto; padding:32px 32px 111px; }
   .eyebrow { color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
   h1 { margin:7px 0 8px; font-size:26px; }
   .intro { color:#aaaab2; font-size:13px; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:9px; margin:24px 0 12px; }
-  .action { padding:9px 13px; border:1px solid #33343b; border-radius:6px; background:#1c1d23; font-size:12px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:9px; margin:18px 0 12px; }
+  .action { padding:9px 13px; border:1px solid #ffffff22; border-radius:6px; background:#ffffff0b; font-size:12px; transition:background .15s,border-color .15s; }
   .action.primary { color:#101116; background:var(--accent); border-color:var(--accent); font-weight:700; }
   .action:disabled { opacity:.5; cursor:default; }
   #status { min-height:20px; color:#aaaab2; font-size:12px; }
-  #folders { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 26px; }
-  .folder { display:flex; align-items:center; gap:8px; padding:7px 9px; background:#1b1c22; border:1px solid #303138; border-radius:6px; font-size:12px; }
+  #folders { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 16px; }
+  #folders:empty { display:none; }
+  .folder { display:flex; align-items:center; gap:8px; padding:7px 9px; background:#1b1924a8; border:1px solid #ffffff1b; border-radius:6px; font-size:12px; }
   .folder button { padding:2px 5px; background:none; border:0; color:#b9bbc4; }
   .folder .grant { color:var(--accent); }
   .tracks-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
   h2 { font-size:17px; }
-  #search { width:min(270px,50%); padding:9px 11px; border:1px solid #303138; border-radius:6px; color:white; background:#191a20; }
+  #search { width:min(270px,50%); padding:9px 11px; border:1px solid #ffffff1b; border-radius:6px; color:white; background:#191722c9; }
   #search:focus { border-color:color-mix(in srgb,var(--accent) 75%,#292a30); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent); }
   #tracks { border-top:1px solid #292a30; }
-  .track { display:grid; grid-template-columns:32px minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; width:100%; padding:10px 8px; border:0; border-bottom:1px solid #22232a; background:transparent; text-align:left; }
-  .track:hover,.track[aria-current="true"] { background:#202127; }
+  .track-row { display:flex; align-items:center; border-bottom:1px solid #22232a; }
+  .track { display:grid; grid-template-columns:32px minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; width:100%; padding:10px 8px; border:0; background:transparent; text-align:left; }
+  .track-pin { flex:none; width:34px; padding:8px; border:0; background:none; color:var(--accent); }
+  .track:hover,.track[aria-current="true"] { background:#ffffff0a; }
   .track span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .track .number,.track .artist { color:#92939c; font-size:12px; }
   .track .title { font-size:12px; font-weight:600; }
   .empty { color:#92939c; font-size:13px; padding:18px 8px; }
+  .brand-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+  .brand-row .brand { margin:0 12px; }
+  .compact-toggle { border:0; background:none; color:#aaaab2; font-size:18px; }
+  .side-groups { margin-top:20px; }
+  .side-group { margin:7px 0; }
+  .side-group summary { padding:8px; color:#a3a0aa; cursor:pointer; font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .side-item { display:flex; gap:4px; align-items:center; min-width:0; }
+  .side-open { flex:1; min-width:0; overflow:hidden; padding:8px; border:0; border-radius:5px; background:none; color:#d5d3db; text-align:left; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+  .side-open:hover { background:#ffffff0b; }
+  .side-pin,.tile-pin { border:0; background:none; color:var(--accent); }
+  .side-pin::before,.tile-pin::before,.track-pin::before { content:""; display:block; width:17px; height:17px; margin:auto; background:currentColor; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14 4 6 6-3 1-3 3 1 3-2 2-4-4-5 5 5-5-4-4 2-2 3 1 3-3z'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .side-pin[aria-pressed="true"]::before,.tile-pin[aria-pressed="true"]::before,.track-pin[aria-pressed="true"]::before { mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m14 3 7 7-3.5 1.3-2.8 2.8 1.1 3.2-2.8 2.8-4-4-4.8 4.8-1.4-1.4L7.6 15l-4-4 2.8-2.8 3.2 1.1 2.8-2.8z'/%3E%3C/svg%3E"); }
+  .side-empty { color:#898a94; padding:6px 8px; font-size:10px; }
+  .filters { display:flex; flex-wrap:wrap; gap:7px; margin:16px 0 18px; }
+  .filter { border:1px solid #ffffff20; border-radius:20px; padding:7px 13px; background:#1b1924a8; color:#d0c8d6; font-size:11px; }
+  .filter[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#17121b; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:16px; }
+  .tile { position:relative; min-width:0; }
+  .tile-open { width:100%; min-width:0; padding:0; border:0; background:none; text-align:left; }
+  .tile-art { display:grid; place-items:center; width:100%; aspect-ratio:1; overflow:hidden; border:1px solid #ffffff18; border-radius:8px; background:linear-gradient(140deg,#302937,#675774); color:var(--accent); font-size:32px; }
+  .tile-art img { width:100%; height:100%; object-fit:cover; }
+  .tile-title,.tile-source { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tile-title { margin-top:9px; font-size:12px; font-weight:600; }
+  .tile-source { margin-top:4px; color:#a6a0ad; font-size:10px; }
+  .tile-pin { position:absolute; top:8px; right:8px; width:29px; height:29px; border:1px solid #ffffff22; border-radius:50%; background:#15131dcc; font-size:15px; }
+  .layout.sidebar-compact { grid-template-columns:68px minmax(0,1fr); }
+  .sidebar-compact aside { padding-inline:8px; }
+  .sidebar-compact .brand,.sidebar-compact .nav-label,.sidebar-compact .side-groups { display:none; }
+  .sidebar-compact .brand-row { justify-content:center; }
+  .sidebar-compact .nav { text-align:center; }
   .player { position:fixed; z-index:2; inset:auto 0 0; height:79px; display:grid; grid-template-columns:minmax(0,1fr) minmax(210px,1.4fr) minmax(0,1fr); align-items:center; gap:20px; padding:10px 22px; background:#101116; border-top:1px solid #ffffff1a; box-shadow:0 -10px 30px #0003; }
   @supports (backdrop-filter:blur(1px)) {
-    .player { background:linear-gradient(180deg,#ffffff08,#ffffff00),rgba(16,17,22,.9); backdrop-filter:blur(20px) saturate(1.15); }
+    .player { background:linear-gradient(180deg,#ffffff12,#ffffff02),rgba(16,17,26,.55); backdrop-filter:blur(8px) saturate(1.12); }
   }
   .now { min-width:0; display:flex; align-items:center; gap:10px; }
   .art { width:48px; height:48px; flex:none; display:grid; place-items:center; border-radius:6px; background:#252631; color:var(--accent); font-size:22px; }
@@ -61,11 +96,16 @@
   .icon:hover { color:var(--accent); }
   .icon[aria-pressed="true"],.icon[data-active="true"] { color:var(--accent); }
   .mode-icon { position:relative; font-size:16px; }
+  .mode-icon svg { width:17px; height:17px; }
   #repeat[data-one="true"]::after { content:"1"; position:absolute; right:0; top:0; font-size:8px; }
   .icon:disabled { opacity:.4; cursor:default; }
-  .play { width:28px; height:28px; border:0; border-radius:50%; background:var(--accent); color:#101116; font-size:12px; }
-  .timeline { display:flex; align-items:center; gap:8px; color:#898a94; font-size:10px; }
-  input[type="range"] { min-width:0; padding:0; margin:0; accent-color:var(--accent); cursor:pointer; }
+  .play { display:grid; place-items:center; width:28px; height:28px; border:0; border-radius:50%; background:var(--accent); color:#101116; }
+  .play::after { content:""; width:14px; height:14px; background:currentColor; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4.5Q7 3 8.5 3.8l11 6.6q2.2 1.6 0 3.2l-11 6.6Q7 21 7 19.5z'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .play[data-playing="true"]::after { width:12px; height:12px; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='4' width='4' height='16' rx='1.2'/%3E%3Crect x='14' y='4' width='4' height='16' rx='1.2'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .timeline { display:flex; align-items:center; gap:8px; color:#b5b3bd; font-size:10px; font-variant-numeric:tabular-nums; }
+  input[type="range"] { appearance:none; min-width:0; padding:0; margin:0; background:transparent; cursor:pointer; }
+  input[type="range"]::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:linear-gradient(to right,var(--accent) var(--range-fill,0%),#3a3b45 var(--range-fill,0%)); }
+  input[type="range"]::-webkit-slider-thumb { appearance:none; width:10px; height:10px; margin-top:-3px; border:0; border-radius:50%; background:var(--accent); }
   #seek { flex:1; height:16px; }
   .volume { display:flex; align-items:center; justify-content:flex-end; gap:9px; color:#a1a1ab; font-size:10px; }
   #mute svg { width:18px; height:18px; }
@@ -74,39 +114,115 @@
   body[data-compact="true"] .player { height:79px; }
   body[data-local-player="false"] .layout { height:100vh; }
   body[data-local-player="false"] .player { display:none; }
-  @media(max-width:720px) { .layout { grid-template-columns:120px minmax(0,1fr); } aside { padding:20px 6px; } main { padding:20px 16px 99px; } .player { gap:8px; padding-inline:12px; grid-template-columns:minmax(0,1fr) minmax(180px,1.4fr) minmax(0,1fr); } .volume input,.volume output { display:none; } .track { grid-template-columns:24px minmax(0,1fr); } .track .artist { display:none; } }
+  @media(max-width:720px) { .layout { grid-template-columns:68px minmax(0,1fr); } aside { padding:20px 6px; } .brand,.nav-label,.side-groups,.compact-toggle { display:none; } .nav { text-align:center; } main { padding:20px 16px 99px; } .player { gap:8px; padding-inline:12px; grid-template-columns:minmax(0,1fr) minmax(180px,1.4fr) minmax(0,1fr); } .volume input,.volume output { display:none; } .track { grid-template-columns:24px minmax(0,1fr); } .track .artist { display:none; } }
+  @media(max-width:720px) { .brand-row { justify-content:center; } .brand-row::before { content:"☾"; color:var(--accent); font-size:20px; } }
+  @media(max-width:540px) { .now .art { display:none; } .player { grid-template-columns:minmax(0,1fr) minmax(180px,1.4fr) 24px; } }
+  @media(max-width:420px) { .tracks-heading { align-items:stretch; flex-direction:column; gap:0; } #search { width:100%; } }
+  @media(prefers-reduced-motion:reduce) { .action { transition:none; } }
+  .layout { grid-template-rows:65px minmax(0,1fr); height:calc(100vh - 79px); }
+  aside { grid-row:1 / 3; overflow:hidden; gap:12px; padding:24px 13px 15px; }
+  aside > * { flex-shrink:0; }
+  .brand-row { margin:0; padding:0 10px 15px; }
+  .brand-row .brand { margin:0; line-height:1; }
+  .brand-actions { display:flex; gap:7px; }
+  #refresh-playlists { width:30px; height:30px; border:0; border-radius:6px; background:#ffffff0c; color:#a6a7af; font-size:17px; }
+  .navigation { display:flex; flex-direction:column; gap:3px; }
+  .nav { display:flex; align-items:center; gap:11px; padding:10px 12px; line-height:1.2; }
+  .nav-icon { width:17px; font-size:16px; text-align:center; }
+  .nav-icon svg { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .nav.active .nav-icon { color:var(--accent); }
+  #sidebar-search { width:100%; padding:9px 10px; border:1px solid #303138; border-radius:6px; background:#191a20; color:#f5f5f7; font-size:12px; }
+  #sidebar-status { min-height:16px; margin:-9px 2px -8px; color:#96969f; font-size:11px; }
+  .side-groups { flex:1; min-height:0; overflow-y:auto; margin:0; }
+  .side-group { margin:4px 0 16px; }
+  .side-group-title { margin:0 0 8px; padding:0; border:0; background:none; color:#92939d; font-size:10px; font-weight:700; line-height:1; letter-spacing:.1em; text-transform:uppercase; }
+  .side-item { gap:5px; border-radius:6px; }
+  .side-item:hover { background:#ffffff08; }
+  .side-open { display:flex; align-items:center; gap:11px; padding:8px; color:#d5d5da; font-weight:600; }
+  .side-art { display:grid; place-items:center; flex:none; width:32px; height:32px; overflow:hidden; border-radius:4px; background:#ffffff12; color:#999; font-size:17px; }
+  .side-art img { width:100%; height:100%; object-fit:cover; }
+  .side-title { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.3; }
+  .side-pin { width:28px; height:28px; flex:none; padding:0; border-radius:50%; color:#85858e; font-size:14px; }
+  .side-pin[aria-pressed="true"] { color:var(--accent); }
+  .side-pin:hover { color:#fff; background:#ffffff10; }
+  .side-empty { padding:18px 8px; color:#96969f; font-size:12px; line-height:1.55; }
+  .sidebar-foot { padding:10px 0 0; border-top:1px solid #292a30; }
+  .sidebar-foot .nav { display:block; }
+  .center-header { grid-column:2; display:grid; grid-template-columns:1fr minmax(180px,340px) 1fr; align-items:center; gap:20px; padding:0 calc(32px + var(--remote-scrollbar, 0px)) 0 32px; border-bottom:1px solid #ffffff0d; background:#0e0e16b8; }
+  .center-search { display:flex; width:100%; height:36px; border:1px solid #292a30; border-radius:7px; background:#191a20; }
+  .center-search:focus-within { border-color:color-mix(in srgb,var(--accent) 75%,#292a30); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent); }
+  .center-search #search { flex:1; min-width:0; width:auto; padding:0 12px; border:0; outline:0; border-radius:0; background:transparent; font-size:12px; box-shadow:none; }
+  .center-search button { padding:0 12px; border:0; border-left:1px solid #303138; background:none; font-size:11px; font-weight:600; }
+  main { grid-column:2; grid-row:2; padding:32px; }
+  .return-link { padding:0; border:0; background:none; color:#aaaab2; font-size:11px; }
+  .return-link:hover { color:white; }
+  .sidebar-compact .brand,.sidebar-compact .nav-label,.sidebar-compact .side-groups,
+  .sidebar-compact #refresh-playlists,.sidebar-compact #sidebar-search,.sidebar-compact #sidebar-status { display:none; }
+  .sidebar-compact .brand-row { padding:0 0 15px; }
+  .sidebar-compact .nav { justify-content:center; padding-inline:0; }
+  @media(max-width:720px) {
+    aside { padding:20px 6px; }
+    .brand-row { padding:0 0 15px; }
+    .brand-row::before { line-height:1; }
+    #refresh-playlists,#sidebar-search,#sidebar-status { display:none; }
+    .nav { justify-content:center; padding-inline:0; }
+    .center-header { grid-template-columns:minmax(0,1fr); padding:0 calc(16px + var(--remote-scrollbar, 0px)) 0 16px; }
+    .center-header > span { display:none; }
+    main { padding:20px 16px; }
+  }
 </style>
 </head>
 <body>
-<div class="layout">
+<div class="layout" id="layout">
   <aside>
-    <div class="brand">zodiac</div>
-    <button class="nav" id="soundcloud" type="button">⌂ &nbsp; SoundCloud</button>
-    <button class="nav active" type="button" aria-current="page">♫ &nbsp; Local files</button>
+    <div class="brand-row"><div class="brand">zodiac</div><div class="brand-actions"><button class="compact-toggle" id="compact-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">‹</button><button id="refresh-playlists" type="button" aria-label="Refresh playlists" title="Refresh">↻</button></div></div>
+    <nav class="navigation" aria-label="Station navigation">
+      <button class="nav" id="go-following" type="button" aria-label="Following"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span class="nav-label">Following</span></button>
+      <button class="nav" id="go-home" type="button" aria-label="Home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v9h-6v-6H9v6H3z"/></svg></span><span class="nav-label">Home</span></button>
+      <button class="nav" id="go-likes" type="button" aria-label="Liked tracks"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-7.5a5 5 0 0 0 0-7z"/></svg></span><span class="nav-label">Liked tracks</span></button>
+      <button class="nav active" type="button" aria-current="page" aria-label="Your library"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5l3 14M19 5v14"/></svg></span><span class="nav-label">Your library</span></button>
+    </nav>
+    <input id="sidebar-search" type="search" maxlength="512" placeholder="Find a playlist" aria-label="Search playlists">
+    <p id="sidebar-status" role="status" aria-live="polite"></p>
+    <div class="side-groups" id="side-groups"></div>
+    <div class="sidebar-foot"><button class="nav" id="settings" type="button" aria-label="Settings">⚙ <span class="nav-label">&nbsp; Settings</span></button></div>
   </aside>
+  <header class="center-header">
+    <span></span>
+    <form class="center-search" id="search-form"><input id="search" type="search" placeholder="Search your library" aria-label="Search your library"><button type="submit">Search</button></form>
+    <span></span>
+  </header>
   <main>
+    <button class="return-link" id="soundcloud" type="button">← Back to SoundCloud</button>
     <div class="eyebrow">Your listening room</div>
-    <h1>Local files</h1>
-    <p class="intro">MP3 files stay on this device. Choose folders to include their songs and subfolders.</p>
+    <h1>Your library</h1>
+    <p class="intro">Your SoundCloud playlists and local files, together. MP3 files stay on this device.</p>
     <div class="toolbar">
       <button class="action primary" id="add-folder" type="button">Add folder</button>
       <button class="action" id="rescan" type="button">Rescan folders</button>
     </div>
     <div id="status" role="status" aria-live="polite"></div>
     <div id="folders" aria-label="Selected folders"></div>
-    <div class="tracks-heading"><h2>Songs <span id="count"></span></h2><input id="search" type="search" placeholder="Search local songs" aria-label="Search local songs"></div>
-    <div id="tracks"></div>
+    <div class="tracks-heading"><h2>Collection <span id="count"></span></h2></div>
+    <div class="filters" aria-label="Filter library by source">
+      <button class="filter" id="filter-all" type="button" aria-pressed="true">All</button>
+      <button class="filter" id="filter-soundcloud" type="button" aria-pressed="false">SoundCloud</button>
+      <button class="filter" id="filter-local" type="button" aria-pressed="false">On this device</button>
+    </div>
+    <section id="local-pins-section" hidden><h2>Pinned on this device</h2><div id="local-pins"></div></section>
+    <section id="playlists-section"><h2>SoundCloud playlists</h2><div class="tiles" id="playlists"></div></section>
+    <section id="tracks-section"><h2>On this device</h2><div id="tracks"></div></section>
   </main>
 </div>
 <footer class="player" aria-label="Local audio player">
   <div class="now"><div class="art" aria-hidden="true"><span id="art-placeholder">♫</span><img id="artwork" alt="" hidden></div><div class="now-text"><strong id="now-title">Nothing playing</strong><small id="now-artist">Choose a local song</small></div></div>
   <div class="controls">
     <div class="control-row">
-      <button class="icon mode-icon" id="shuffle" type="button" aria-label="Shuffle" aria-pressed="false">⤨</button>
-      <button class="icon" id="previous" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
-      <button class="play" id="play" type="button" aria-label="Play">▶</button>
-      <button class="icon" id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
-      <button class="icon mode-icon" id="repeat" type="button" aria-label="Repeat off" data-active="false">↻</button>
+      <button class="icon mode-icon" id="shuffle" type="button" aria-label="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3m-3-3 3 3-3 3M4 17h3c1.5 0 2.8-1.5 4-3.5M14 8.5C15 7.5 16 7 17 7h3m-3-3 3 3-3 3"/></svg></button>
+      <button class="icon" id="previous" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
+      <button class="play" id="play" type="button" aria-label="Play"></button>
+      <button class="icon" id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
+      <button class="icon mode-icon" id="repeat" type="button" aria-label="Repeat off" data-active="false"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></svg></button>
     </div>
     <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Seek"><span id="duration">0:00</span></div>
   </div>
@@ -117,10 +233,21 @@
 (() => {
   const $ = id => document.getElementById(id);
   const audio = $('audio');
-  const post = type => window.ipc.postMessage(JSON.stringify({ type }));
+  const post = (type, data = {}) => window.ipc.postMessage(JSON.stringify({ type, ...data }));
   const status = message => { $('status').textContent = message; };
   let folders = [];
   let tracks = [];
+  let playlists = [];
+  let sidebar = { compact:false, query:'', collapsed:[], status:'' };
+  let filter = 'all';
+  const localPinsKey = 'zcloud.local-pins.v1';
+  let localPins = new Set();
+  try {
+    const saved = JSON.parse(window.localStorage?.getItem(localPinsKey) || '[]');
+    if (Array.isArray(saved)) localPins = new Set(saved.filter(key => typeof key === 'string'));
+  } catch (error) {
+    console.warn('[zodiac] Could not restore local pins:', error);
+  }
   let currentKey = '';
   let currentUrl = '';
   let artworkUrl = '';
@@ -155,7 +282,7 @@
     const current = tracks.find(track => track.key === currentKey);
     $('now-title').textContent = current?.title || 'Nothing playing';
     $('now-artist').textContent = current?.artist || (current ? 'Local file' : 'Choose a local song');
-    $('play').textContent = audio.paused ? '▶' : '❚❚';
+    $('play').dataset.playing = String(!audio.paused);
     $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
     $('play').disabled = !current;
     $('previous').disabled = !current;
@@ -166,6 +293,8 @@
     $('repeat').setAttribute('aria-label', `Repeat ${repeat}`);
     $('seek').max = Number.isFinite(audio.duration) ? audio.duration : 0;
     $('seek').value = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    $('seek').style.setProperty('--range-fill', `${audio.duration > 0 ? Math.min(100, audio.currentTime / audio.duration * 100) : 0}%`);
+    $('volume').style.setProperty('--range-fill', `${audio.muted ? 0 : audio.volume * 100}%`);
     $('elapsed').textContent = time(audio.currentTime);
     $('duration').textContent = time(audio.duration);
     $('volume-value').textContent = `${Math.round(audio.volume * 100)}%`;
@@ -178,7 +307,7 @@
     list.replaceChildren();
     const query = $('search').value.trim().toLocaleLowerCase();
     const visible = tracks.filter(track => `${track.title} ${track.artist}`.toLocaleLowerCase().includes(query));
-    $('count').textContent = `(${tracks.length})`;
+    $('count').textContent = `(${tracks.length + playlists.length})`;
     if (!visible.length) {
       const empty = document.createElement('p');
       empty.className = 'empty';
@@ -187,6 +316,8 @@
       return;
     }
     visible.forEach((track, index) => {
+      const row = document.createElement('div');
+      row.className = 'track-row';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'track';
@@ -198,8 +329,187 @@
         button.appendChild(span);
       }
       button.addEventListener('click', () => playTrack(track));
-      list.appendChild(button);
+      row.appendChild(button);
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'track-pin';
+      pin.setAttribute('aria-pressed', String(localPins.has(track.key)));
+      pin.setAttribute('aria-label', `${localPins.has(track.key) ? 'Unpin' : 'Pin'} ${track.title}`);
+      pin.addEventListener('click', () => toggleLocalPin(track.key));
+      row.appendChild(pin);
+      list.appendChild(row);
     });
+  };
+  const toggleLocalPin = key => {
+    if (localPins.has(key)) localPins.delete(key); else localPins.add(key);
+    try {
+      window.localStorage?.setItem(localPinsKey, JSON.stringify([...localPins]));
+    } catch (error) {
+      console.warn('[zodiac] Could not save local pins:', error);
+      status('Could not save your local pins.');
+    }
+    renderCollection();
+  };
+  const openItem = item => {
+    if (item.source === 'soundcloud') post('open-playlist', { url:item.url });
+    else playTrack(item.track);
+  };
+  const pinItem = item => {
+    if (item.source === 'soundcloud') {
+      post('pin-playlist', { url:item.url, pinned:!item.pinned });
+    } else {
+      toggleLocalPin(item.track.key);
+    }
+  };
+  const collectionItems = () => [
+    ...playlists.map(item => ({ ...item, source:'soundcloud' })),
+    ...tracks.map(track => ({
+      source:'local', title:track.title, track, pinned:localPins.has(track.key)
+    }))
+  ];
+  const renderCollection = () => {
+    const query = $('search').value.trim().toLocaleLowerCase();
+    const items = collectionItems().filter(item =>
+      `${item.title} ${item.track?.artist || ''}`.toLocaleLowerCase().includes(query)
+    );
+    $('playlists-section').hidden = filter === 'local';
+    $('tracks-section').hidden = filter === 'soundcloud';
+    const pinnedTracks = items.filter(item => item.source === 'local' && item.pinned);
+    $('local-pins-section').hidden = filter === 'soundcloud' || !pinnedTracks.length;
+    $('local-pins').replaceChildren();
+    for (const item of pinnedTracks) {
+      const row = document.createElement('div');
+      row.className = 'track-row';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'track';
+      open.textContent = item.title;
+      open.addEventListener('click', () => openItem(item));
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'track-pin';
+      pin.setAttribute('aria-pressed', 'true');
+      pin.setAttribute('aria-label', `Unpin ${item.title}`);
+      pin.addEventListener('click', () => pinItem(item));
+      row.appendChild(open);
+      row.appendChild(pin);
+      $('local-pins').appendChild(row);
+    }
+    $('count').textContent = `(${tracks.length + playlists.length})`;
+    const list = $('playlists');
+    list.replaceChildren();
+    const matchingPlaylists = items.filter(item => item.source === 'soundcloud');
+    if (!matchingPlaylists.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = query ? 'No playlists match your search.' : 'No playlists loaded. Return to SoundCloud and refresh your library.';
+      list.appendChild(empty);
+    }
+    for (const item of matchingPlaylists) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'tile-open';
+      open.setAttribute('aria-label', `Open playlist ${item.title}`);
+      const art = document.createElement('span');
+      art.className = 'tile-art';
+      if (item.artwork) {
+        const image = document.createElement('img');
+        image.src = item.artwork;
+        image.alt = '';
+        image.referrerPolicy = 'no-referrer';
+        image.loading = 'lazy';
+        art.appendChild(image);
+      } else {
+        art.textContent = '♫';
+      }
+      const title = document.createElement('span');
+      title.className = 'tile-title';
+      title.textContent = item.title;
+      const source = document.createElement('span');
+      source.className = 'tile-source';
+      source.textContent = 'SoundCloud · Playlist';
+      open.appendChild(art);
+      open.appendChild(title);
+      open.appendChild(source);
+      open.addEventListener('click', () => openItem(item));
+      tile.appendChild(open);
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'tile-pin';
+      pin.setAttribute('aria-pressed', String(item.pinned));
+      pin.setAttribute('aria-label', `${item.pinned ? 'Unpin' : 'Pin'} ${item.title}`);
+      pin.addEventListener('click', () => pinItem(item));
+      tile.appendChild(pin);
+      list.appendChild(tile);
+    }
+    const groups = $('side-groups');
+    groups.replaceChildren();
+    const sidebarItems = playlists.filter(item =>
+      item.title.toLocaleLowerCase().includes(sidebar.query.trim().toLocaleLowerCase())
+    );
+    for (const [id, label, entries] of [
+      ['pinned', 'Pinned', sidebarItems.filter(item => item.pinned)],
+      ['created', 'Your playlists', sidebarItems.filter(item => item.kind === 'created' && !item.pinned)],
+      ['saved', 'Liked playlists', sidebarItems.filter(item => item.kind === 'saved' && !item.pinned)]
+    ]) {
+      if (!entries.length) continue;
+      const group = document.createElement('section');
+      group.className = 'side-group';
+      const heading = document.createElement('button');
+      heading.type = 'button';
+      heading.className = 'side-group-title';
+      const collapsed = sidebar.collapsed.includes(id);
+      heading.textContent = `${collapsed ? '›' : '⌄'} ${label} (${entries.length})`;
+      heading.setAttribute('aria-expanded', String(!collapsed));
+      heading.addEventListener('click', () => post('sidebar-action', { action:'group', value:id }));
+      group.appendChild(heading);
+      for (const item of entries) {
+        if (collapsed) break;
+        const row = document.createElement('div');
+        row.className = 'side-item';
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'side-open';
+        open.setAttribute('aria-label', `Open playlist ${item.title}`);
+        const art = document.createElement('span');
+        art.className = 'side-art';
+        if (item.artwork) {
+          const image = document.createElement('img');
+          image.src = item.artwork;
+          image.alt = '';
+          image.loading = 'lazy';
+          image.referrerPolicy = 'no-referrer';
+          art.appendChild(image);
+        } else {
+          art.textContent = '♫';
+        }
+        const title = document.createElement('span');
+        title.className = 'side-title';
+        title.textContent = item.title;
+        open.appendChild(art);
+        open.appendChild(title);
+        open.addEventListener('click', () => post('open-playlist', { url:item.url }));
+        row.appendChild(open);
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'side-pin';
+        pin.setAttribute('aria-pressed', String(item.pinned));
+        pin.setAttribute('aria-label', `${item.pinned ? 'Unpin' : 'Pin'} playlist ${item.title}`);
+        pin.addEventListener('click', () => post('pin-playlist', { url:item.url, pinned:!item.pinned }));
+        row.appendChild(pin);
+        group.appendChild(row);
+      }
+      groups.appendChild(group);
+    }
+    if (!sidebarItems.length) {
+      const empty = document.createElement('div');
+      empty.className = 'side-empty';
+      empty.textContent = sidebar.query.trim() ? 'No playlists match that search.' : 'No playlists were found. Make sure you’re signed in and refresh.';
+      groups.appendChild(empty);
+    }
+    renderTracks();
   };
   const renderFolders = () => {
     const container = $('folders');
@@ -382,7 +692,7 @@
     $('rescan').disabled = false;
     $('add-folder').disabled = false;
     renderFolders();
-    renderTracks();
+    renderCollection();
     renderPlayer();
     const needsPermission = folders.some(folder => folder.needsPermission);
     status(errors.length ? `Could not read ${errors.length} item(s). Check folder access and rescan.` :
@@ -458,6 +768,10 @@
     if (next >= 0 && next < tracks.length) playTrack(tracks[next], true);
   };
   $('soundcloud').addEventListener('click', () => post('show-soundcloud'));
+  for (const [id, route] of [['go-home', '/discover'], ['go-following', '/you/stream'], ['go-likes', '/you/likes']]) {
+    $(id).addEventListener('click', () => post('open-route', { route }));
+  }
+  $('settings').addEventListener('click', () => post('open-settings'));
   $('add-folder').addEventListener('click', async () => {
     try {
       const handle = await window.showDirectoryPicker({ mode:'read' });
@@ -478,7 +792,26 @@
     }
   });
   $('rescan').addEventListener('click', () => { if (!scanning) scan(); });
-  $('search').addEventListener('input', renderTracks);
+  $('search').addEventListener('input', renderCollection);
+  $('search-form').addEventListener('submit', event => event.preventDefault());
+  $('sidebar-search').addEventListener('input', event => {
+    sidebar.query = event.target.value;
+    renderCollection();
+    post('sidebar-action', { action:'search', value:sidebar.query });
+  });
+  $('refresh-playlists').addEventListener('click', () => post('sidebar-action', { action:'refresh', value:'' }));
+  for (const name of ['all', 'soundcloud', 'local']) {
+    $(`filter-${name}`).addEventListener('click', () => {
+      filter = name;
+      for (const choice of ['all', 'soundcloud', 'local']) {
+        $(`filter-${choice}`).setAttribute('aria-pressed', String(choice === filter));
+      }
+      renderCollection();
+    });
+  }
+  $('compact-toggle').addEventListener('click', () => {
+    post('sidebar-action', { action:'compact', value:String(!sidebar.compact) });
+  });
   $('shuffle').addEventListener('click', () => {
     shuffle = !shuffle;
     if (shuffle) resetShuffle();
@@ -512,13 +845,47 @@
   audio.addEventListener('error', () => {
     if (audio.error) status('Could not decode this MP3 file.');
   });
-  window.__zcloudSetView = (compact, localPlayer) => {
+  window.__zcloudSetView = (compact, localPlayer, height, top) => {
     document.body.dataset.compact = String(compact);
     document.body.dataset.localPlayer = String(localPlayer);
+    document.documentElement.style.setProperty('--galaxy-window-height', `${height}px`);
+    document.documentElement.style.setProperty('--galaxy-view-top', `${top}px`);
   };
   window.__zcloudSetAccent = color => { document.documentElement.style.setProperty('--accent', color); };
   window.__zcloudPauseLocal = () => audio.pause();
-  renderTracks();
+  window.__zcloudSetPlaylists = (items, state) => {
+    if (state) {
+      sidebar = state;
+      $('sidebar-search').value = sidebar.query;
+      $('sidebar-status').textContent = sidebar.status;
+      document.documentElement.style.setProperty('--remote-scrollbar', `${sidebar.scrollbar || 0}px`);
+      $('layout').classList.toggle('sidebar-compact', sidebar.compact);
+      $('compact-toggle').setAttribute('aria-expanded', String(!sidebar.compact));
+      $('compact-toggle').setAttribute('aria-label', sidebar.compact ? 'Expand sidebar' : 'Collapse sidebar');
+      $('compact-toggle').textContent = sidebar.compact ? '›' : '‹';
+    }
+    playlists = items.filter(item => {
+      if (!item || typeof item.title !== 'string' || typeof item.url !== 'string') return false;
+      try {
+        const url = new URL(item.url);
+        return url.origin === 'https://soundcloud.com' && /^\/[^/]+\/sets\/[^/]+\/?$/.test(url.pathname);
+      } catch (error) {
+        console.warn('[zodiac] Ignored invalid playlist URL:', error);
+        return false;
+      }
+    }).map(item => {
+      let artwork = '';
+      try {
+        const url = new URL(item.artwork);
+        if (url.protocol === 'https:' && url.hostname.endsWith('.sndcdn.com')) artwork = url.href;
+      } catch (_) {
+        // A playlist may not have artwork.
+      }
+      return { title:item.title, url:item.url, artwork, pinned:item.pinned === true, kind:item.kind };
+    });
+    renderCollection();
+  };
+  renderCollection();
   renderPlayer();
   (async () => {
     if (!window.showDirectoryPicker || !window.indexedDB) {
