@@ -14,11 +14,9 @@
 
 No installer. Download it and run it.
 
-<img src="docs/screenshots/home.png" width="860" alt="zodiac's home page with the side menu and player bar">
+<img src="docs/screenshots/home.png" width="860" alt="zodiac home page with the side menu, pinned playlist and player bar">
 
 <img src="docs/screenshots/player.png" width="860" alt="The full-window player with the Up next list">
-
-<sub>Screenshots use sample songs and artwork.</sub>
 
 </div>
 
