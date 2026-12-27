@@ -250,7 +250,7 @@
             stage.dataset.full = String(full);
             const button = $('stage-expand');
             button.setAttribute('aria-expanded', String(full));
-            button.setAttribute('aria-label', full ? 'Close player card' : 'Open player card');
+            button.setAttribute('aria-label', full ? 'Close full player' : 'Open full player');
         };
         $('stage-expand').addEventListener('click', () => {
             const full = stage.dataset.full !== 'true';
