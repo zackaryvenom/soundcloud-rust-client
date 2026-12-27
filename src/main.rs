@@ -550,6 +550,16 @@ mod desktop {
         return null;
     };
 
+    // SoundCloud's play queue, so the player bar can say what shuffle really did.
+    let queueController = null;
+    window.__zodiacQueueController = () => {
+        if (!queueController) {
+            const runtime = findWebpackRequire();
+            queueController = runtime && findShuffleController(runtime);
+        }
+        return queueController;
+    };
+
     const isShuffleActive = () => {
         // The player's own button first; pages can hold other buttons labelled "shuffle".
         const control = document.querySelector('.playControls .shuffleControl') || document.querySelector(

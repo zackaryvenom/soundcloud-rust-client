@@ -40,8 +40,45 @@
             'stage-shuffle': '.shuffleControl',
             'stage-repeat': '.repeatControl'
         };
+        const say = message => window.__RUSTCLOUD_SHUFFLE_NOTIFY__?.(message);
+        let report = 0;
+        // Called just before the click; says afterwards what happened to the queue.
+        const reportShuffle = () => {
+            clearInterval(report);
+            const button = native('.shuffleControl');
+            if (!button) return say('Shuffle: SoundCloud has no shuffle button right now.');
+            const queue = window.__zodiacQueueController?.();
+            const was = button.classList.contains('m-shuffling');
+            const upcoming = () => {
+                const items = queue?.getQueue();
+                if (!items) return [];
+                const from = items.indexOf(queue.getCurrentQueueItem()) + 1;
+                return Array.from({ length: items.length - from }, (_, i) => items.at(from + i));
+            };
+            const before = upcoming();
+            const startedAt = Date.now();
+            report = setInterval(() => {
+                const on = !!native('.shuffleControl')?.classList.contains('m-shuffling');
+                // Loading a long playlist first can take up to a minute.
+                if (on === was) {
+                    if (Date.now() - startedAt < 65000) return;
+                    clearInterval(report);
+                    return say('Shuffle: SoundCloud did not respond to the button.');
+                }
+                clearInterval(report);
+                syncModes();
+                if (!on) return say('Shuffle off.');
+                if (!queue) return say('Shuffle on, but Zodiac cannot read the queue.');
+                const after = upcoming();
+                const moved = after.filter((item, i) => item !== before[i]).length;
+                const next = after[0]?.sound?.attributes?.title;
+                say(`Shuffle on: ${after.length} songs waiting, ${moved} moved.${next ? ` Next: ${next}` : ''}`);
+            }, 250);
+        };
+
         for (const [id, selector] of Object.entries(controls)) {
             $(id).addEventListener('click', () => {
+                if (id === 'stage-shuffle') reportShuffle();
                 native(selector)?.click();
                 setTimeout(syncModes, 50);
             });
