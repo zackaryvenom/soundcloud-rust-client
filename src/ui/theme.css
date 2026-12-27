@@ -55,7 +55,7 @@
 :root[data-rustcloud-theme] body:has(.modular-home-mixed-selection) :is(.l-sidebar-right,.banner.m-promotion) { display:none !important; }
 :root[data-rustcloud-theme] body:has(.modular-home-mixed-selection) .l-main { width:100% !important; margin:0 !important; padding:0 !important; }
 
-/* The cover art glow drifts behind the page, above the wallpaper. */
+/* The cover art glow drifts behind the page, above the background lights. */
 #cover-art-glow-a, #cover-art-glow-b {
     position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
     opacity:0; visibility:hidden; transition:opacity 2.5s ease, visibility 2.5s;
