@@ -59,17 +59,47 @@
             mouse(document, 'mouseup', x, y);
         };
 
+        // SoundCloud only reports the time once a second, so the bar moves on its
+        // own between reports and is corrected each time a new one arrives.
+        let played = 0;
+        let anchor = { at: 0, time: 0 };
+        let length = 0;
+        let playing = false;
+        let reported = '';
+        let frame = 0;
+        let seeking = null;
+        const paint = () => {
+            const passed = playing && length ? (performance.now() - anchor.time) / 1000 : 0;
+            // Never run far ahead of the last report, for example while buffering.
+            played = length ? Math.min(1, anchor.at + Math.min(passed, 1.5) / length) : anchor.at;
+            wave.style.setProperty('--played', String(played));
+        };
+        const tick = () => {
+            paint();
+            frame = playing ? requestAnimationFrame(tick) : 0;
+        };
+        const moveTo = at => {
+            anchor = { at, time: performance.now() };
+            paint();
+            if (playing && !frame) frame = requestAnimationFrame(tick);
+        };
+
         const seek = fraction => {
+            const target = Math.max(0, Math.min(1, fraction));
+            // Show the new position at once, before SoundCloud has caught up.
+            if (length) {
+                seeking = { at: target, until: performance.now() + 2000 };
+                moveTo(target);
+            }
             const bar = native('.playbackTimeline__progressWrapper');
             const rect = bar?.getBoundingClientRect();
             if (!rect?.width) return;
-            drag(bar, rect.left + rect.width * Math.max(0, Math.min(1, fraction)), rect.top + rect.height / 2);
+            drag(bar, rect.left + rect.width * target, rect.top + rect.height / 2);
         };
         wave.addEventListener('click', event => {
             const rect = wave.getBoundingClientRect();
             seek((event.clientX - rect.left) / rect.width);
         });
-        let played = 0;
         wave.addEventListener('keydown', event => {
             const step = { ArrowLeft: -.05, ArrowDown: -.05, ArrowRight: .05, ArrowUp: .05 }[event.key];
             if (!step) return;
@@ -166,9 +196,24 @@
                     fly();
                 }
             }
-            played = progress(track);
+            const at = progress(track);
+            const report = `${track.title}|${track.elapsed}|${track.duration}|${track.isPlaying}`;
+            if (report !== reported) {
+                const newTrack = !reported.startsWith(`${track.title}|`);
+                reported = report;
+                playing = track.isPlaying;
+                length = at > 0 ? seconds(track.elapsed) / at : seconds(track.duration);
+                // Right after a click, skip reports that still show the old position.
+                const stale = seeking && !newTrack && performance.now() < seeking.until &&
+                    Math.abs(at - seeking.at) * length > 3;
+                if (!stale) {
+                    seeking = null;
+                    // Pausing keeps the bar where it is instead of stepping back.
+                    const hold = !playing && !newTrack && Math.abs(at - played) * length < 1.5;
+                    moveTo(hold ? played : at);
+                }
+            }
             wave.setAttribute('aria-valuenow', String(Math.round(played * 100)));
-            wave.style.setProperty('--played', `${played * 100}%`);
             syncModes();
             syncVolume();
         };
