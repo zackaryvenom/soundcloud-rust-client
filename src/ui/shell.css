@@ -107,7 +107,7 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
 #station-onair[data-full="true"] {
     left:8px; top:8px; right:8px; bottom:8px; height:auto; z-index:5; overflow-y:auto;
     display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:2.2vh; padding:3vh 24px;
-    border-radius:24px; background:#1c1826f2; animation:card-in .45s var(--e);
+    border-radius:24px; background:color-mix(in srgb,var(--zodiac-bg,#1c1826) 22%,#17141ff2); animation:card-in .45s var(--e);
 }
 [data-full="true"] :is(.stage-controls, .stage-top) { display:contents; }
 [data-full="true"] :is(.moon, .stage-text, .stage-seek, .stage-transport, .stage-actions) { position:relative; inset:auto; flex:none; margin:0; }
@@ -132,6 +132,25 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
 [data-full="true"] .stage-volume input { width:120px; }
 [data-full="true"] #stage-expand { position:absolute; right:20px; top:20px; margin:0; border-radius:14px; }
 
+/* Up next, beside the full player; under it when the window is narrow. */
+#up-next { display:none; }
+[data-full="true"] #up-next { display:flex; flex-direction:column; position:absolute; right:24px; top:80px; bottom:24px; width:320px; padding:18px 10px 10px; border:1px solid #ffffff17; border-radius:20px; background:#ffffff0a; }
+#up-next h3 { margin:0 10px 10px; font-size:16px; font-weight:600; }
+#up-next-list { min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#ffffff22 transparent; }
+.up-row { display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px; border-radius:12px; text-align:left; }
+.up-row:hover { background:#ffffff14; }
+.up-row i { flex:none; width:44px; height:44px; border-radius:10px; background:#ffffff12 center / cover; }
+.up-row span { flex:1; min-width:0; }
+.up-row b, .up-row small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.up-row b { font-size:14px; font-weight:500; }
+.up-row small, .up-row em, .up-empty { color:#a9a7b3; font-size:12px; }
+.up-row em { font-style:normal; font-variant-numeric:tabular-nums; }
+.up-empty { margin:0 10px; }
+@media (min-width:900px) { #station-onair[data-full="true"] { padding-right:368px; } }
+@media (max-width:899px) {
+    [data-full="true"] #up-next { position:static; order:6; flex:none; width:min(640px,100%); max-height:320px; }
+}
+
 #scrim { position:fixed; inset:0; z-index:6; background:#05040899; opacity:0; pointer-events:none; transition:opacity .35s; }
 #scrim.open { opacity:1; pointer-events:auto; }
 #panel {
@@ -146,12 +165,13 @@ h1 { margin:0; font-size:22px; font-weight:400; }
 #close { width:36px; height:36px; border-radius:50%; background:#ffffff14; font-size:20px; }
 .section-label { margin:22px 0 10px; color:var(--muted); font-size:13px; font-weight:500; }
 .palette { display:flex; flex-wrap:wrap; gap:10px; }
-.swatch, #custom-color { width:30px; height:30px; border-radius:50%; transition:transform .3s var(--s); }
-.swatch:hover { transform:scale(1.15); }
-.swatch.active { outline:2px solid #fff; outline-offset:3px; }
-#custom-color { padding:0; border:0; background:none; overflow:hidden; }
-#custom-color::-webkit-color-swatch-wrapper { padding:0; }
-#custom-color::-webkit-color-swatch { border:2px dashed #fff8; border-radius:50%; }
+.swatch, .bg-swatch, #custom-color, #custom-background { width:30px; height:30px; border-radius:50%; transition:transform .3s var(--s); }
+.swatch:hover, .bg-swatch:hover { transform:scale(1.15); }
+.bg-swatch { box-shadow:inset 0 0 0 1px #ffffff40; }
+.swatch.active, .bg-swatch.active { outline:2px solid #fff; outline-offset:3px; }
+#custom-color, #custom-background { padding:0; border:0; background:none; overflow:hidden; }
+#custom-color::-webkit-color-swatch-wrapper, #custom-background::-webkit-color-swatch-wrapper { padding:0; }
+#custom-color::-webkit-color-swatch, #custom-background::-webkit-color-swatch { border:2px dashed #fff8; border-radius:50%; }
 .card { display:block; padding:14px 0; border-bottom:1px solid var(--line); }
 .row { display:flex; align-items:center; justify-content:space-between; gap:14px; cursor:pointer; }
 .title, .description { display:block; }

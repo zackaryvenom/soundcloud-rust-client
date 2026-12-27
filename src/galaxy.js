@@ -37,6 +37,16 @@
     };
     window.__zcloudGalaxySync = sync;
 
+    // The chosen background color. The original one keeps the three-colored look.
+    window.__zodiacSetBackground = color => {
+        const root = document.documentElement;
+        if (!root?.style || !root.dataset) return;
+        const custom = /^#[0-9a-f]{6}$/i.test(color || '') && color.toLowerCase() !== '#2a2030';
+        if (custom) root.style.setProperty('--zodiac-bg', color);
+        else root.style.removeProperty?.('--zodiac-bg');
+        root.dataset.zodiacBg = custom ? 'custom' : 'original';
+    };
+
     const mount = () => {
         if (!document.body || document.getElementById('zcloud-galaxy')) return;
         const style = document.createElement('style');
@@ -54,6 +64,11 @@
             #zcloud-galaxy .warm { width:76%; height:104%; right:-18%; top:-31%; background:radial-gradient(closest-side,#c07a48 18%,#c07a4800); opacity:.62; }
             #zcloud-galaxy .cool { width:70%; height:92%; left:18%; bottom:-42%; background:radial-gradient(closest-side,#6f74b8 18%,#6f74b800); opacity:.68; animation-direction:alternate-reverse; }
             #zcloud-galaxy .rose { width:62%; height:85%; left:-25%; top:9%; background:radial-gradient(closest-side,#6e3f66 18%,#6e3f6600); opacity:.6; }
+            /* A chosen color tints the whole picture, kept dark enough to read text on. */
+            :root[data-zodiac-bg="custom"] #zcloud-galaxy { background:color-mix(in srgb,var(--zodiac-bg) 30%,#100e15); }
+            :root[data-zodiac-bg="custom"] #zcloud-galaxy .warm { background:radial-gradient(closest-side,color-mix(in srgb,var(--zodiac-bg) 75%,#fff) 18%,transparent); opacity:.5; }
+            :root[data-zodiac-bg="custom"] #zcloud-galaxy .cool { background:radial-gradient(closest-side,var(--zodiac-bg) 18%,transparent); opacity:.75; }
+            :root[data-zodiac-bg="custom"] #zcloud-galaxy .rose { background:radial-gradient(closest-side,color-mix(in srgb,var(--zodiac-bg) 70%,#000) 18%,transparent); opacity:.8; }
             @keyframes galaxy-wander { to { transform:translate3d(14%,10%,0) scale(1.15); } }
             #zcloud-galaxy[data-motion="off"] * { animation:none!important; }
             @media (prefers-reduced-motion:reduce) { #zcloud-galaxy * { animation:none!important; } }
@@ -67,6 +82,7 @@
         sync();
         document.body.prepend(sky);
     };
+    window.__zodiacSetBackground(window.__RUSTCLOUD_SETTINGS__?.background_color);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once:true });
     else mount();
 })();

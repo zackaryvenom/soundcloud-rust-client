@@ -245,9 +245,74 @@
             else ghost.remove();
         };
 
+        // Up next: the coming songs, read from SoundCloud's play queue.
+        const upList = $('up-next-list');
+        const asked = new Set();
+        let upKey = null;
+        let upTimer = 0;
+        const clock = ms => ms > 0 ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}` : '';
+        const renderUpNext = () => {
+            const queue = window.__zodiacQueueController?.();
+            const all = queue?.getQueue();
+            const from = all ? all.indexOf(queue.getCurrentQueueItem()) + 1 : 0;
+            const items = all
+                ? Array.from({ length: Math.min(30, all.length - from) }, (_, i) => all.at(from + i))
+                : [];
+            const rows = items.map(item => {
+                const sound = item.sound;
+                const data = sound?.attributes || {};
+                // Songs further down the queue only get their details when asked for.
+                if (!data.title && sound?.fetch && !asked.has(data.id)) {
+                    asked.add(data.id);
+                    sound.fetch();
+                }
+                const art = data.artwork_url || data.user?.avatar_url || '';
+                return { item, id: data.id, title: data.title || 'Loading…', artist: data.user?.username || '',
+                    art: art.startsWith('https://') ? art : '', length: clock(data.duration) };
+            });
+            const key = JSON.stringify(rows.map(row => [row.id, row.title]));
+            if (key === upKey) return;
+            upKey = key;
+            if (!rows.length) {
+                const empty = document.createElement('p');
+                empty.className = 'up-empty';
+                empty.textContent = 'Nothing is waiting. Start a playlist to see what comes next.';
+                upList.replaceChildren(empty);
+                return;
+            }
+            upList.replaceChildren(...rows.map(row => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'up-row';
+                const cover = document.createElement('i');
+                if (row.art) cover.style.backgroundImage = `url(${JSON.stringify(row.art)})`;
+                const text = document.createElement('span');
+                const title = document.createElement('b');
+                const artist = document.createElement('small');
+                const length = document.createElement('em');
+                title.textContent = row.title;
+                artist.textContent = row.artist;
+                length.textContent = row.length;
+                text.append(title, artist);
+                button.append(cover, text, length);
+                button.addEventListener('click', () => {
+                    queue.setCurrentItem(row.item, { userInitiated: true });
+                    renderUpNext();
+                });
+                return button;
+            }));
+        };
+
         const setFull = full => {
             if (stage.dataset.full === String(full)) return;
             stage.dataset.full = String(full);
+            clearInterval(upTimer);
+            if (full) {
+                upKey = null;
+                asked.clear();
+                renderUpNext();
+                upTimer = setInterval(renderUpNext, 700);
+            }
             const button = $('stage-expand');
             button.setAttribute('aria-expanded', String(full));
             button.setAttribute('aria-label', full ? 'Close full player' : 'Open full player');

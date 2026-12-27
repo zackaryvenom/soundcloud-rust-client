@@ -41,6 +41,10 @@
         <button id="stage-expand" type="button" aria-label="Open full player" aria-expanded="false"><svg viewBox="0 0 24 24"><path class="i-open" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="i-close" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
     </div>
     </div>
+    <section id="up-next" aria-label="Up next">
+        <h3>Up next</h3>
+        <div id="up-next-list"></div>
+    </section>
     <div class="moon">
         <img id="station-artwork" alt="Current track artwork" hidden>
         <div id="station-art-placeholder" class="station-art-placeholder" aria-hidden="true">&#9789;</div>
@@ -73,7 +77,7 @@
 <div id="scrim"></div>
 <aside id="panel" role="dialog" aria-modal="true" aria-label="zodiac settings">
     <div class="topline"><h1>Settings</h1><button id="close" type="button" aria-label="Close settings">&#215;</button></div>
-    <p class="section-label">Color</p>
+    <p class="section-label">Accent color</p>
     <div class="palette" role="group" aria-label="Accent color">
         <button class="swatch" data-color="#82a5f0" aria-label="Periwinkle"></button>
         <button class="swatch" data-color="#c9b2f5" aria-label="Moon lavender"></button>
@@ -85,7 +89,19 @@
         <button class="swatch" data-color="#ede9f5" aria-label="Moonlight white"></button>
         <input id="custom-color" type="color" aria-label="Choose a custom color">
     </div>
-    <p class="section-label">Background</p>
+    <p class="section-label">Background color</p>
+    <div class="palette" role="group" aria-label="Background color">
+        <button class="bg-swatch" data-color="#2a2030" aria-label="Original" title="Original"></button>
+        <button class="bg-swatch" data-color="#1f2a55" aria-label="Midnight blue" title="Midnight blue"></button>
+        <button class="bg-swatch" data-color="#4a1f3a" aria-label="Plum rose" title="Plum rose"></button>
+        <button class="bg-swatch" data-color="#0f4a4a" aria-label="Deep teal" title="Deep teal"></button>
+        <button class="bg-swatch" data-color="#1f4a2a" aria-label="Forest" title="Forest"></button>
+        <button class="bg-swatch" data-color="#5a2418" aria-label="Ember" title="Ember"></button>
+        <button class="bg-swatch" data-color="#3a2a6a" aria-label="Violet" title="Violet"></button>
+        <button class="bg-swatch" data-color="#26262c" aria-label="Graphite" title="Graphite"></button>
+        <input id="custom-background" type="color" aria-label="Choose a custom background color">
+    </div>
+    <p class="section-label">Background lights</p>
     <div class="card">
         <label class="title" for="galaxy-intensity">Light intensity <output id="galaxy-intensity-value"></output></label>
         <input id="galaxy-intensity" type="range" min="0" max="100" step="1">

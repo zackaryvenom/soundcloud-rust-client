@@ -90,6 +90,7 @@ mod desktop {
     struct AppSettings {
         ad_block_enabled: bool,
         accent_color: String,
+        background_color: String,
         theme: String,
         cover_glow_enabled: bool,
         galaxy_motion_enabled: bool,
@@ -103,6 +104,7 @@ mod desktop {
             Self {
                 ad_block_enabled: true,
                 accent_color: String::from("#82a5f0"),
+                background_color: String::from("#2a2030"),
                 theme: String::from("riot-static"),
                 cover_glow_enabled: false,
                 galaxy_motion_enabled: true,
@@ -120,6 +122,8 @@ mod desktop {
         AdBlock { enabled: bool },
         #[serde(rename = "accent")]
         Accent { color: String },
+        #[serde(rename = "background")]
+        Background { color: String },
         #[serde(rename = "theme")]
         Theme { name: String },
         #[serde(rename = "coverGlow")]
@@ -443,6 +447,7 @@ mod desktop {
     const settings = {
         ad_block_enabled: true,
         accent_color: '#82a5f0',
+        background_color: '#2a2030',
         theme: 'riot-static',
         cover_glow_enabled: false,
         galaxy_motion_enabled: true,
@@ -458,6 +463,10 @@ mod desktop {
             if (typeof savedPreferences.accent_color === 'string' &&
                 /^#[0-9a-f]{6}$/i.test(savedPreferences.accent_color)) {
                 settings.accent_color = savedPreferences.accent_color;
+            }
+            if (typeof savedPreferences.background_color === 'string' &&
+                /^#[0-9a-f]{6}$/i.test(savedPreferences.background_color)) {
+                settings.background_color = savedPreferences.background_color;
             }
         }
     } catch (error) {
@@ -483,7 +492,8 @@ mod desktop {
         try {
             localStorage.setItem(uiPreferencesKey, JSON.stringify({
                 theme: settings.theme,
-                accent_color: settings.accent_color
+                accent_color: settings.accent_color,
+                background_color: settings.background_color
             }));
         } catch (error) {
             console.warn('[zodiac] Could not save theme preferences:', error);
@@ -821,6 +831,8 @@ mod desktop {
             root.getElementById('cover-art-glow-b')
         ];
         const colorPicker = root.getElementById('custom-color');
+        const backgroundPicker = root.getElementById('custom-background');
+        const backgroundSwatches = [...root.querySelectorAll('.bg-swatch')];
         const swatches = [...root.querySelectorAll('.swatch')];
         const themeStyle = document.createElement('style');
         themeStyle.id = 'rustcloud-theme-styles';
@@ -1159,6 +1171,15 @@ mod desktop {
             settings.accent_color = color;
             saveUiPreferences();
             post({ type: 'accent', color });
+        };
+        const setBackground = color => {
+            if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+            window.__zodiacSetBackground?.(color);
+            backgroundPicker.value = color;
+            backgroundSwatches.forEach(button => button.classList.toggle('active', button.dataset.color === color));
+            settings.background_color = color;
+            saveUiPreferences();
+            post({ type: 'background', color });
         };
         const applyTheme = () => {
             settings.theme = 'riot-static';
@@ -1813,6 +1834,11 @@ mod desktop {
             button.addEventListener('click', () => setAccent(button.dataset.color));
         });
         setAccent(settings.accent_color);
+        backgroundSwatches.forEach(button => {
+            button.style.background = button.dataset.color;
+            button.addEventListener('click', () => setBackground(button.dataset.color));
+        });
+        setBackground(settings.background_color || '#2a2030');
         applyTheme();
         libraryItems = readPlaylistCache();
         if (libraryItems.length) {
@@ -2122,6 +2148,7 @@ mod desktop {
             }
         });
         colorPicker.addEventListener('change', () => setAccent(colorPicker.value));
+        backgroundPicker.addEventListener('input', () => setBackground(backgroundPicker.value));
         window.addEventListener('keydown', event => {
             if (event.key === 'F1') {
                 event.preventDefault();
@@ -2334,8 +2361,10 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     match self.settings.lock() {
                         Ok(settings) => match serde_json::to_string(&settings.accent_color) {
                             Ok(color) => {
+                                let background = serde_json::to_string(&settings.background_color)
+                                    .unwrap_or_else(|_| String::from("\"\""));
                                 let script = format!(
-                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});",
+                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zodiacSetBackground?.({background});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});",
                                     size.height, settings.galaxy_motion_enabled, settings.galaxy_intensity
                                 );
                                 if let Err(error) = local.evaluate_script(&script) {
@@ -3108,6 +3137,16 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     return;
                 }
                 settings.accent_color = color;
+            }
+            SettingsMessage::Background { color } => {
+                if !is_valid_accent_color(&color) {
+                    eprintln!("Ignored invalid zodiac background color.");
+                    return;
+                }
+                settings.background_color = color;
+                if let Err(error) = event_proxy.send_event(UserEvent::GalaxyMotionChanged) {
+                    eprintln!("Could not update the Library background: {error}");
+                }
             }
             SettingsMessage::Theme { name } => {
                 if !is_valid_theme(&name) {
