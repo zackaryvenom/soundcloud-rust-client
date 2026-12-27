@@ -1,4 +1,5 @@
 <header id="station-top">
+    <span class="top-brand">zodiac</span>
     <nav id="station-nav" aria-label="Main">
         <span id="station-pill" aria-hidden="true"></span>
         <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">Home</a>
@@ -50,7 +51,8 @@
 </aside>
 
 <button id="library-launcher" hidden aria-expanded="false" aria-controls="library-panel">Library</button>
-<aside id="library-panel" aria-label="Your playlists">
+<!-- Hidden: it loads the playlists that the Library page shows. -->
+<aside id="library-panel" aria-label="Your playlists" hidden>
     <div class="shelf-tools">
         <input id="library-search" type="search" maxlength="512" placeholder="Find a playlist" aria-label="Search playlists">
         <button class="library-action" id="library-refresh" type="button" aria-label="Refresh playlists" title="Refresh playlists">&#8635;</button>

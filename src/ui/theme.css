@@ -10,7 +10,7 @@
 :root[data-rustcloud-theme="riot-static"] body {
     box-sizing:border-box !important; background:transparent !important; color:#f3eefc !important;
     font-family:"Hanken Grotesk","Segoe UI",system-ui,sans-serif !important;
-    padding:76px 16px 88px 364px !important;
+    padding:76px 16px 124px !important;
 }
 :root[data-rustcloud-theme] ::-webkit-scrollbar { width:10px; height:10px; }
 :root[data-rustcloud-theme]::-webkit-scrollbar { display:none; }
@@ -54,11 +54,11 @@
 :root[data-rustcloud-theme] body:has(.modular-home-mixed-selection) :is(.l-sidebar-right,.banner.m-promotion) { display:none !important; }
 :root[data-rustcloud-theme] body:has(.modular-home-mixed-selection) .l-main { width:100% !important; margin:0 !important; padding:0 !important; }
 
-/* Keeps scrolling content from colliding with the top tabs and the playlist shelf. */
-:root[data-rustcloud-theme] body::before, :root[data-rustcloud-theme] body::after { content:""; position:fixed; left:352px; right:0; height:80px; z-index:50; pointer-events:none; }
+/* Keeps scrolling content from colliding with the top tabs and the player bar. */
+:root[data-rustcloud-theme] body::before, :root[data-rustcloud-theme] body::after { content:""; position:fixed; left:0; right:0; height:80px; z-index:50; pointer-events:none; }
 :root[data-rustcloud-theme] body::before { top:0; background:linear-gradient(#15102a 70%,transparent); }
-:root[data-rustcloud-theme] body::after { bottom:0; background:linear-gradient(transparent,#15102a 40%); }
-@media (max-width:899px) { :root[data-rustcloud-theme] body::before, :root[data-rustcloud-theme] body::after { left:0; } }
+:root[data-rustcloud-theme] body::after { bottom:0; height:136px; background:linear-gradient(transparent,#15102a 25%); }
+@media (max-width:899px) { :root[data-rustcloud-theme] body::after { height:100px; } }
 
 /* SoundCloud's own player stays on the page (the zodiac player drives it) but is not shown. */
 :root[data-rustcloud-theme] body .playControls { visibility:hidden !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
@@ -67,12 +67,13 @@
 :root[data-rustcloud-theme] body :is(.playControls,.playControls__inner) { transform:none !important; }
 :root[data-rustcloud-theme] body .playControls .queue { visibility:hidden; }
 :root[data-rustcloud-theme] body .playControls .queue.m-visible {
-    visibility:visible !important; position:fixed !important; inset:12px 12px 12px auto !important; width:400px !important;
+    visibility:visible !important; position:fixed !important; inset:12px 12px 120px auto !important; width:400px !important;
     max-width:calc(100vw - 24px); height:auto !important; max-height:none !important; overflow:hidden;
     border-radius:32px !important; background:#2a2150 !important; box-shadow:0 20px 60px #0008 !important; z-index:100;
 }
 @media (max-width:899px) {
     :root[data-rustcloud-theme="riot-static"] body { padding:76px 8px 96px !important; }
+    :root[data-rustcloud-theme] body .playControls .queue.m-visible { bottom:96px !important; }
 }
 @media (prefers-reduced-motion:reduce) {
     :root[data-rustcloud-theme] body * { transition:none !important; }

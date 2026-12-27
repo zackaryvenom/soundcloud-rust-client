@@ -171,7 +171,7 @@
     main { padding:20px 16px; }
   }
 
-  /* Moonlit layout: the player is a column on the left, or a bar in narrow windows. */
+  /* Moonlit layout: the player is a bar along the bottom. */
   :root { font-family:"Hanken Grotesk","Segoe UI",sans-serif; background:#15102a; color:#f3eefc; }
   h1,h2 { font-family:Gabarito,"Segoe UI",sans-serif; }
   h1 { font-size:34px; }
@@ -196,38 +196,38 @@
   .track-row { border:0; border-radius:16px; }
   .track-row:hover { background:#2c2350; }
   .player, body[data-compact="true"] .player {
-    inset:12px auto 12px 12px; width:340px; height:auto; display:flex; flex-direction:column; justify-content:center; align-items:stretch;
-    gap:22px; padding:24px; border:0; border-radius:32px; color:#1d1433; backdrop-filter:none; overflow:auto;
+    inset:auto 12px 12px; width:auto; height:96px; display:grid; grid-template-columns:minmax(150px,300px) minmax(260px,1fr) auto; align-items:center;
+    gap:20px; padding:10px 20px 10px 12px; border:0; border-radius:28px; color:#1d1433; backdrop-filter:none; overflow:hidden;
     background:color-mix(in oklab,var(--accent) 62%,#f6f1ff);
   }
-  .player .now { flex-direction:column; text-align:center; gap:16px; }
-  .player .now .art { display:grid; width:min(260px,100%,38vh); height:auto; aspect-ratio:1; border-radius:50%; overflow:hidden; background:#2a2150; font-size:80px; }
-  .player .now-text { max-width:100%; }
-  .player .now strong { font:800 21px/1.25 Gabarito,"Segoe UI",sans-serif; }
-  .player .now small { color:#1d1433b0; font-size:14px; }
+  .player .now { display:flex; flex-direction:row; align-items:center; text-align:left; gap:14px; min-width:0; }
+  .player .now .art { display:grid; flex:none; width:72px; height:72px; border-radius:50%; overflow:hidden; background:#2a2150; font-size:30px; }
+  .player .now-text { min-width:0; }
+  .player .now strong { font:800 16px/1.25 Gabarito,"Segoe UI",sans-serif; }
+  .player .now small { color:#1d1433b0; font-size:13px; }
+  .player .controls { min-width:0; }
   .player .icon, .player .volume, .player .timeline { color:#1d1433; }
   .player .icon:hover, .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { color:#1d1433; }
   .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { background:#1d143326; border-radius:50%; width:32px; height:32px; }
-  .player .control-row { height:68px; grid-template-columns:repeat(2,44px) 68px repeat(2,44px); }
-  .player .play { width:64px; height:64px; background:#1d1433; color:#fff; }
-  .player .play::after { width:26px; height:26px; }
+  .player .control-row { height:50px; justify-content:center; grid-template-columns:repeat(2,40px) 52px repeat(2,40px); }
+  .player .play { width:46px; height:46px; background:#1d1433; color:#fff; }
+  .player .play::after { width:22px; height:22px; }
   .player input[type="range"] { accent-color:#1d1433; }
   .player input[type="range"]::-webkit-slider-runnable-track { background:linear-gradient(to right,#1d1433 var(--range-fill,0%),#1d143340 var(--range-fill,0%)); }
   .player input[type="range"]::-webkit-slider-thumb { background:#1d1433; }
   .player .volume { display:flex; justify-content:center; }
-  body:not([data-narrow="true"]) .player #volume { display:block; width:140px; }
-  body[data-local-player="true"] .layout { margin-left:364px; }
+  body:not([data-narrow="true"]) .player #volume { display:block; width:110px; }
+  body[data-local-player="true"] .layout { height:calc(100vh - 120px); }
   body[data-local-player="false"] .player, body[data-compact="true"] .layout { display:none; }
-  body[data-narrow="true"] .layout { margin-left:0; padding-left:12px; }
+  .layout { padding-left:12px; }
   body[data-narrow="true"][data-local-player="true"] .layout { height:calc(100vh - 88px); }
   body[data-narrow="true"] .player {
-    inset:auto 12px 12px; width:auto; height:76px; flex-direction:row; align-items:center; gap:14px; padding:8px 16px; border-radius:99px; overflow:hidden;
+    height:76px; display:flex; gap:14px; padding:8px 16px; border-radius:99px;
   }
-  body[data-narrow="true"] .player .now { flex:1; flex-direction:row; text-align:left; gap:10px; }
-  body[data-narrow="true"] .player .now .art { width:56px; font-size:24px; }
+  body[data-narrow="true"] .player .now { flex:1; gap:10px; }
+  body[data-narrow="true"] .player .now .art { width:56px; height:56px; font-size:24px; }
   body[data-narrow="true"] .player .now strong { font-size:14px; }
   body[data-narrow="true"] .player .control-row { grid-template-columns:repeat(2,32px) 52px repeat(2,32px); height:52px; }
-  body[data-narrow="true"] .player .play { width:46px; height:46px; }
   body[data-narrow="true"] .player .timeline, body[data-narrow="true"] .player .volume { display:none; }
   @media(max-width:1000px) { .topnav .nav { padding:9px 10px; font-size:12px; } .center-search { min-width:0; } }
   @media(prefers-reduced-motion:reduce) { .tile-art { transition:none; } }
@@ -269,7 +269,7 @@
       <button class="filter" id="filter-local" type="button" aria-pressed="false">On this device</button>
     </div>
     <section id="local-pins-section" hidden><h2>Pinned on this device</h2><div id="local-pins"></div></section>
-    <section id="playlists-section"><h2>SoundCloud playlists</h2><div class="tiles" id="playlists"></div></section>
+    <section id="playlists-section"><h2>SoundCloud playlists</h2><button class="action" id="reload-playlists" type="button" style="margin-bottom:18px">Refresh playlists</button><div class="tiles" id="playlists"></div></section>
     <section id="tracks-section"><h2>On this device</h2><div id="tracks"></div></section>
   </main>
 </div>
@@ -461,7 +461,7 @@
     if (!matchingPlaylists.length) {
       const empty = document.createElement('p');
       empty.className = 'empty';
-      empty.textContent = query ? 'No playlists match your search.' : 'No playlists loaded. Return to SoundCloud and refresh your library.';
+      empty.textContent = query ? 'No playlists match your search.' : (sidebar.status || 'No playlists loaded. Check that you are signed in, then press Refresh playlists.');
       list.appendChild(empty);
     }
     for (const item of matchingPlaylists) {
@@ -858,7 +858,9 @@
     renderCollection();
     post('sidebar-action', { action:'search', value:sidebar.query });
   });
-  $('refresh-playlists').addEventListener('click', () => post('sidebar-action', { action:'refresh', value:'' }));
+  for (const id of ['refresh-playlists', 'reload-playlists']) {
+    $(id).addEventListener('click', () => post('sidebar-action', { action:'refresh', value:'' }));
+  }
   for (const name of ['all', 'soundcloud', 'local']) {
     $(`filter-${name}`).addEventListener('click', () => {
       filter = name;

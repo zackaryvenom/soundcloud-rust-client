@@ -32,11 +32,11 @@ pub struct ViewBounds {
     pub narrow: bool,
 }
 
-/// Width taken by the player column; matches the layout in `ui/shell.css`.
-const STAGE_COLUMN: f64 = 364.0;
-const PLAYER_BAR: f64 = 88.0;
+/// Height taken by the player bar; matches the layout in `ui/shell.css`.
+const PLAYER_BAR: f64 = 120.0;
+const NARROW_PLAYER_BAR: f64 = 88.0;
 
-/// The player is a left column in wide windows and a bottom bar in narrow ones.
+/// The player is a bar along the bottom, shorter in narrow windows.
 /// The local view must leave SoundCloud's player visible, unless a local song is
 /// playing, in which case the local view draws the player in that same place.
 pub fn local_view_bounds(
@@ -46,22 +46,20 @@ pub fn local_view_bounds(
     local_playing: bool,
 ) -> ViewBounds {
     let narrow = width < 900.0;
-    let (x, y, view_width, view_height) = match (library_open, local_playing, narrow) {
-        (true, true, _) => (0.0, 0.0, width, height),
-        (true, false, false) => (STAGE_COLUMN, 0.0, width - STAGE_COLUMN, height),
-        (true, false, true) => (0.0, 0.0, width, height - PLAYER_BAR),
-        (false, _, false) => (0.0, 0.0, STAGE_COLUMN.min(width), height),
-        (false, _, true) => (
-            0.0,
-            (height - PLAYER_BAR).max(0.0),
-            width,
-            PLAYER_BAR.min(height),
-        ),
+    let bar = if narrow {
+        NARROW_PLAYER_BAR
+    } else {
+        PLAYER_BAR
+    };
+    let (y, view_height) = match (library_open, local_playing) {
+        (true, true) => (0.0, height),
+        (true, false) => (0.0, height - bar),
+        (false, _) => ((height - bar).max(0.0), bar.min(height)),
     };
     ViewBounds {
-        x,
+        x: 0.0,
         y,
-        width: view_width.max(1.0),
+        width: width.max(1.0),
         height: view_height.max(1.0),
         narrow,
     }
@@ -89,13 +87,13 @@ mod tests {
 
     #[test]
     fn local_view_leaves_the_player_visible() {
-        let beside = local_view_bounds(1200.0, 800.0, true, false);
-        assert_eq!(
-            (beside.x, beside.width, beside.height),
-            (364.0, 836.0, 800.0)
-        );
+        let above = local_view_bounds(1200.0, 800.0, true, false);
+        assert_eq!((above.x, above.width, above.height), (0.0, 1200.0, 680.0));
         let playing_elsewhere = local_view_bounds(1200.0, 800.0, false, true);
-        assert_eq!((playing_elsewhere.x, playing_elsewhere.width), (0.0, 364.0));
+        assert_eq!(
+            (playing_elsewhere.y, playing_elsewhere.height),
+            (680.0, 120.0)
+        );
         let narrow = local_view_bounds(700.0, 800.0, false, true);
         assert_eq!(
             (narrow.y, narrow.height, narrow.narrow),
