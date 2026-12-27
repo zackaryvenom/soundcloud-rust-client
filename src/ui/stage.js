@@ -16,6 +16,17 @@
         return duration > 0 ? Math.min(1, elapsed / duration) : 0;
     };
 
+    // SoundCloud plays through an audio element that is not part of the page, so
+    // remember it when it starts.
+    let media = null;
+    const play = window.HTMLMediaElement?.prototype.play;
+    if (play) {
+        window.HTMLMediaElement.prototype.play = function (...args) {
+            media = this;
+            return play.apply(this, args);
+        };
+    }
+
     window.__zodiacMountStage = ({ root, post, reducedMotion }) => {
         const $ = id => root.getElementById(id);
         const stage = $('station-onair');
@@ -59,37 +70,65 @@
             mouse(document, 'mouseup', x, y);
         };
 
-        // SoundCloud only reports the time once a second, so the bar moves on its
-        // own between reports and is corrected each time a new one arrives.
+        // The bar runs on its own clock and is steered towards the real position
+        // by speeding up or slowing down, so it never steps backwards to correct.
         let played = 0;
-        let anchor = { at: 0, time: 0 };
+        let position = 0;
         let length = 0;
+        let elapsed = 0;
         let playing = false;
-        let reported = '';
+        let title = null;
         let frame = 0;
+        let last = performance.now();
         let seeking = null;
+
+        // How far the clock is from the truth, in seconds.
+        const error = () => {
+            // SoundCloud's audio element knows the exact time. Its length must match,
+            // so that some other sound on the page is not mistaken for the track.
+            if (media && Math.abs(media.duration - length) < 3) return media.currentTime - position;
+            // Otherwise the time on the page, which is only given in whole seconds.
+            if (position < elapsed) return elapsed - position;
+            return position > elapsed + 1 ? elapsed + 1 - position : 0;
+        };
         const paint = () => {
-            const passed = playing && length ? (performance.now() - anchor.time) / 1000 : 0;
-            // Never run far ahead of the last report, for example while buffering.
-            played = length ? Math.min(1, anchor.at + Math.min(passed, 1.5) / length) : anchor.at;
+            played = length ? Math.max(0, Math.min(1, position / length)) : 0;
             wave.style.setProperty('--played', String(played));
+            wave.setAttribute('aria-valuenow', String(Math.round(played * 100)));
+        };
+        const advance = () => {
+            const now = performance.now();
+            const passed = Math.min(1, (now - last) / 1000);
+            last = now;
+            if (seeking) {
+                // Just clicked: wait for SoundCloud to get there before steering.
+                if (Math.abs(error()) < 1.5 || now > seeking) seeking = null;
+                return paint();
+            }
+            const off = error();
+            if (Math.abs(off) > 3) position += off;
+            else if (playing) position += passed * Math.max(0, Math.min(2, 1 + off));
+            paint();
         };
         const tick = () => {
-            paint();
-            frame = playing ? requestAnimationFrame(tick) : 0;
+            advance();
+            frame = playing || seeking ? requestAnimationFrame(tick) : 0;
         };
-        const moveTo = at => {
-            anchor = { at, time: performance.now() };
-            paint();
-            if (playing && !frame) frame = requestAnimationFrame(tick);
+        const run = () => {
+            if (!frame) {
+                last = performance.now();
+                frame = requestAnimationFrame(tick);
+            }
         };
 
         const seek = fraction => {
             const target = Math.max(0, Math.min(1, fraction));
             // Show the new position at once, before SoundCloud has caught up.
             if (length) {
-                seeking = { at: target, until: performance.now() + 2000 };
-                moveTo(target);
+                position = target * length;
+                seeking = performance.now() + 2500;
+                paint();
+                run();
             }
             const bar = native('.playbackTimeline__progressWrapper');
             const rect = bar?.getBoundingClientRect();
@@ -197,23 +236,20 @@
                 }
             }
             const at = progress(track);
-            const report = `${track.title}|${track.elapsed}|${track.duration}|${track.isPlaying}`;
-            if (report !== reported) {
-                const newTrack = !reported.startsWith(`${track.title}|`);
-                reported = report;
-                playing = track.isPlaying;
-                length = at > 0 ? seconds(track.elapsed) / at : seconds(track.duration);
-                // Right after a click, skip reports that still show the old position.
-                const stale = seeking && !newTrack && performance.now() < seeking.until &&
-                    Math.abs(at - seeking.at) * length > 3;
-                if (!stale) {
-                    seeking = null;
-                    // Pausing keeps the bar where it is instead of stepping back.
-                    const hold = !playing && !newTrack && Math.abs(at - played) * length < 1.5;
-                    moveTo(hold ? played : at);
-                }
+            elapsed = seconds(track.elapsed);
+            length = at > 0 ? elapsed / at : seconds(track.duration);
+            playing = track.isPlaying;
+            if (track.title !== title) {
+                title = track.title;
+                position = elapsed;
+                seeking = null;
             }
-            wave.setAttribute('aria-valuenow', String(Math.round(played * 100)));
+            if (playing || seeking) run();
+            else {
+                // Paused: stay put unless the position was changed somewhere else.
+                if (Math.abs(error()) > 1.5) position += error();
+                paint();
+            }
             syncModes();
             syncVolume();
         };
