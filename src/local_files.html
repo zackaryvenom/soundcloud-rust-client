@@ -215,7 +215,7 @@
   .player .control-row { position:absolute; right:148px; top:13px; display:flex; gap:6px; height:40px; }
   .player .icon, .player .play { display:grid; place-items:center; width:40px; height:40px; margin:0; padding:0; border:1px solid #ffffff1c; border-radius:50%; background:#ffffff12; color:#e4e2ec; box-shadow:0 6px 14px #0000003d; }
   .player .icon:hover, .player .play:hover { background:#ffffff22; color:#fff; }
-  .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { color:var(--accent); }
+  .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { background:var(--accent); color:#15121c; }
   .player .play::after { width:18px; height:18px; }
   .player .timeline { position:absolute; left:104px; right:20px; bottom:12px; display:flex; align-items:center; gap:12px; height:24px; margin:0; }
   .player .timeline span { display:block; color:#c4c2ce; font-size:12px; font-variant-numeric:tabular-nums; }
@@ -237,9 +237,33 @@
   body[data-narrow="true"] .player .control-row { right:12px; top:9px; gap:4px; }
   body[data-narrow="true"] .player .icon, body[data-narrow="true"] .player .play { width:36px; height:36px; }
   body[data-narrow="true"] .player .timeline { left:86px; right:14px; bottom:10px; }
-  body[data-narrow="true"] .player .volume { display:none; }
-  @media(max-width:920px) { body:not([data-narrow="true"]) .player .volume { display:none; } .player .control-row { right:16px; } .player .now-text { width:calc(100% - 356px); } }
-  @media(max-width:520px) { .player .mode-icon { display:none; } .player .now-text { width:calc(100% - 250px); } }
+  /* Smaller windows shrink the buttons; none are taken away. */
+  body .player .volume input#volume { display:block; }
+  @media(max-width:920px) {
+    body:not([data-narrow="true"]) .player .icon, body:not([data-narrow="true"]) .player .play { width:34px; height:34px; }
+    body:not([data-narrow="true"]) .player .control-row { right:108px; top:16px; gap:3px; height:34px; }
+    body:not([data-narrow="true"]) .player .volume { right:12px; top:16px; gap:4px; }
+    body:not([data-narrow="true"]) .player #volume { width:50px; }
+    body:not([data-narrow="true"]) .player .now-text { width:calc(100% - 402px); }
+  }
+  body[data-narrow="true"] .player .icon, body[data-narrow="true"] .player .play { width:30px; height:30px; }
+  body[data-narrow="true"] .player .control-row { right:88px; top:11px; gap:2px; height:30px; }
+  body[data-narrow="true"] .player .volume { right:8px; top:11px; gap:2px; }
+  body[data-narrow="true"] .player #volume { width:44px; }
+  body[data-narrow="true"] .player .now-text { left:86px; width:calc(100% - 342px); min-width:0; }
+  @media(max-width:540px) {
+    body .player .now .art { display:none; }
+    body .player .now-text { left:14px; width:calc(100% - 270px); }
+    body .player .timeline { left:14px; }
+  }
+  @media(max-width:420px) {
+    body .player .now-text { display:none; }
+    body .player .control-row { left:8px; right:auto; }
+  }
+  @media(max-width:339px) {
+    body .player .icon, body .player .play { width:24px; height:24px; }
+    body .player #volume { width:30px; }
+  }
   @media(prefers-reduced-motion:reduce) { .tile-art { transition:none; } }
 </style>
 </head>

@@ -127,6 +127,8 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
 [data-full="true"] #stage-play { width:64px; height:64px; border-radius:22px; }
 #station-onair[data-full="true"] .stage-actions { order:5; display:flex; gap:10px; }
 #station-onair[data-full="true"] .stage-volume { display:flex; }
+[data-full="true"] .station-action { width:44px; height:44px; }
+[data-full="true"] .stage-controls svg { width:20px; height:20px; }
 [data-full="true"] .stage-volume input { width:120px; }
 [data-full="true"] #stage-expand { position:absolute; right:20px; top:20px; margin:0; border-radius:14px; }
 
@@ -176,13 +178,17 @@ h1 { margin:0; font-size:22px; font-weight:400; }
 @keyframes card-in { from { opacity:0; transform:translateY(24px) scale(.97); } }
 @keyframes spin { to { transform:rotate(360deg); } }
 
+/* Smaller windows shrink the player's buttons; none are taken away. */
 @media (max-width:1150px) {
-    .stage-volume { display:none; }
-    .stage-text { width:calc(100% - 552px); }
-}
-@media (max-width:999px) {
-    #stage-shuffle, #stage-repeat { display:none; }
-    .stage-text { width:calc(100% - 460px); }
+    .stage-controls { right:12px; }
+    .stage-transport { gap:3px; }
+    .stage-transport button, .station-action, #stage-expand { width:34px; height:34px; }
+    .stage-controls svg { width:18px; height:18px; }
+    .stage-actions { gap:3px; margin-left:8px; }
+    .stage-volume { gap:4px; margin-left:4px; }
+    .stage-volume input { width:50px; }
+    .stage-top { margin-left:6px; }
+    .stage-text { width:calc(100% - 548px); min-width:60px; }
 }
 @media (max-width:899px) {
     #station-pane { left:88px; top:12px; right:12px; bottom:116px; }
@@ -193,12 +199,15 @@ h1 { margin:0; font-size:22px; font-weight:400; }
     .station-pin { justify-content:center; padding:0; }
     #station-search-form { top:28px; right:28px; width:200px; }
     #station-onair { left:88px; right:12px; bottom:12px; height:92px; }
-    .stage-controls { right:12px; top:9px; }
+    .stage-controls { right:8px; top:11px; }
     .moon { left:12px; top:14px; width:62px; height:62px; }
-    .stage-text { left:86px; top:10px; width:calc(100% - 270px); min-width:70px; }
-    .stage-actions { display:none; }
-    .stage-transport { gap:4px; }
-    .stage-transport button, #stage-expand { width:36px; height:36px; }
+    .stage-text { left:86px; top:10px; width:calc(100% - 464px); min-width:0; }
+    .stage-transport { gap:2px; }
+    .stage-transport button, .station-action, #stage-expand { width:30px; height:30px; }
+    .stage-actions { gap:2px; margin-left:4px; }
+    .stage-volume { gap:2px; margin-left:2px; }
+    .stage-volume input { width:44px; }
+    .stage-top { margin-left:4px; }
     .stage-seek { left:86px; right:14px; bottom:10px; }
     #shuffle-status { bottom:116px; }
 }
@@ -206,10 +215,27 @@ h1 { margin:0; font-size:22px; font-weight:400; }
     #station-search-form { display:none; }
     .stage-seek { left:14px; }
     .moon { display:none; }
-    .stage-text { left:14px; width:calc(100% - 230px); }
-    [data-full="true"] .moon { display:block; width:96px; height:96px; }
-    [data-full="true"] .stage-text { left:132px; width:calc(100% - 232px); }
-    [data-full="true"] .stage-seek { left:132px; }
+    .stage-text { left:14px; width:calc(100% - 392px); }
+    [data-full="true"] .moon { display:block; }
+}
+/* No room for the title beside the buttons: the buttons win. */
+@media (max-width:560px) {
+    .stage-text { display:none; }
+    .stage-controls { left:0; right:0; justify-content:center; }
+    [data-full="true"] .stage-text { display:block; }
+    [data-full="true"] .stage-transport { gap:6px; }
+    [data-full="true"] .stage-transport button { width:44px; height:44px; }
+}
+@media (max-width:479px) {
+    .stage-transport, .stage-actions { gap:0; }
+    .stage-transport button, .station-action, #stage-expand { width:26px; height:26px; }
+    .stage-controls svg { width:16px; height:16px; }
+    .stage-actions, .stage-top { margin-left:2px; }
+    .stage-volume input { width:32px; }
+}
+@media (max-width:399px) {
+    .stage-transport button, .station-action, #stage-expand { width:22px; height:22px; }
+    .stage-volume svg { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
