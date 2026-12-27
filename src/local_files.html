@@ -174,15 +174,22 @@
   /* Glass layout: the page sits in the pane beside the app's menu, with the player card under it. */
   :root { font-family:"Hanken Grotesk","Segoe UI",sans-serif; background:#221c2a; color:#f4f3f7; }
   h1,h2 { font-family:"Hanken Grotesk","Segoe UI",sans-serif; font-weight:600; letter-spacing:-.01em; }
-  h1 { font-size:28px; margin-top:0; }
+  h1 { margin:0 0 14px; font-size:28px; line-height:1.2; }
   h2 { font-size:18px; }
   .layout, .layout.sidebar-compact { position:relative; display:flex; flex-direction:column; height:100vh; overflow:hidden; border:1px solid #ffffff17; border-radius:24px; background:#ffffff06; box-shadow:inset 0 1px 0 #ffffff12; }
   aside, .return-link, .eyebrow, .center-header .topnav, .center-header #settings { display:none; }
   .center-header { position:absolute; z-index:2; top:15px; right:19px; display:block; height:auto; padding:0; border:0; background:none; }
-  .center-search { width:240px; height:44px; margin:0; border:1px solid #ffffff1a; border-radius:14px; background:#00000040; backdrop-filter:blur(20px); }
+  .center-search { width:240px; height:44px; margin:0; border:1px solid #ffffff1a; border-radius:14px; background:#00000040; }
   .center-search:focus-within { border-color:var(--accent); }
   .center-search button { border:0; }
-  main { flex:1; min-height:0; overflow:auto; padding:22px 26px 32px; }
+  /* Same margins as the SoundCloud pages; scrolled content fades out below the search box. */
+  main { flex:1; min-height:0; overflow:auto; padding:114px max(55px,calc((100% - 1080px) / 2)) 32px; -webkit-mask:linear-gradient(transparent 58px,#000 100px); mask:linear-gradient(transparent 58px,#000 100px); }
+  .intro { margin:0 0 14px; }
+  .toolbar { margin:0 0 8px; }
+  .tracks-heading { display:none; }
+  .filters { margin:12px 0 4px; }
+  .tile-title { margin-top:10px; font-size:15px; font-weight:500; }
+  .tile-source { color:#a9a7b3; font-size:13px; }
   .action, .filter { border:1px solid #ffffff1c; border-radius:14px; background:#ffffff12; color:#f4f3f7; padding:10px 18px; }
   .action.primary, .filter[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#171a2b; }
   #search-form #search { color:#f4f3f7; }
@@ -200,12 +207,12 @@
   }
   .player .now { display:contents; }
   .player .now .art { position:absolute; left:16px; top:16px; display:grid; width:70px; height:70px; border-radius:16px; overflow:hidden; background:#ffffff12; font-size:24px; }
-  .player .now-text { position:absolute; left:104px; top:16px; width:calc(100% - 520px); min-width:80px; text-align:left; }
+  .player .now-text { position:absolute; left:104px; top:16px; width:calc(100% - 488px); min-width:80px; text-align:left; }
   .player .now strong, .player .now small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .player .now strong { font-size:16px; font-weight:600; line-height:1.4; }
   .player .now small { color:#a9a7b3; font-size:13px; }
   .player .controls { position:static; min-width:0; }
-  .player .control-row { position:absolute; right:16px; top:13px; display:flex; gap:6px; height:40px; }
+  .player .control-row { position:absolute; right:148px; top:13px; display:flex; gap:6px; height:40px; }
   .player .icon, .player .play { display:grid; place-items:center; width:40px; height:40px; margin:0; padding:0; border:1px solid #ffffff1c; border-radius:50%; background:#ffffff12; color:#e4e2ec; box-shadow:0 6px 14px #0000003d; }
   .player .icon:hover, .player .play:hover { background:#ffffff22; color:#fff; }
   .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { color:var(--accent); }
@@ -215,7 +222,7 @@
   .player .timeline input[type="range"] { flex:1; min-width:0; height:24px; margin:0; appearance:none; cursor:pointer; background:linear-gradient(to right,#f4f3f7 var(--range-fill,0%),#ffffff40 var(--range-fill,0%)); -webkit-mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMjQiPjxyZWN0IHg9IjAiIHk9IjcuMCIgd2lkdGg9IjQiIGhlaWdodD0iMTAiIHJ4PSIyIi8+PHJlY3QgeD0iNyIgeT0iNC4wIiB3aWR0aD0iNCIgaGVpZ2h0PSIxNiIgcng9IjIiLz48cmVjdCB4PSIxNCIgeT0iOC4wIiB3aWR0aD0iNCIgaGVpZ2h0PSI4IiByeD0iMiIvPjxyZWN0IHg9IjIxIiB5PSIyLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjIwIiByeD0iMiIvPjxyZWN0IHg9IjI4IiB5PSI1LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjE0IiByeD0iMiIvPjxyZWN0IHg9IjM1IiB5PSIxLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjIyIiByeD0iMiIvPjxyZWN0IHg9IjQyIiB5PSI2LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjEyIiByeD0iMiIvPjxyZWN0IHg9IjQ5IiB5PSIzLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjE4IiByeD0iMiIvPjxyZWN0IHg9IjU2IiB5PSI3LjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjkiIHJ4PSIyIi8+PHJlY3QgeD0iNjMiIHk9IjEuNSIgd2lkdGg9IjQiIGhlaWdodD0iMjEiIHJ4PSIyIi8+PHJlY3QgeD0iNzAiIHk9IjQuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTUiIHJ4PSIyIi8+PHJlY3QgeD0iNzciIHk9IjYuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTEiIHJ4PSIyIi8+PHJlY3QgeD0iODQiIHk9IjIuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTkiIHJ4PSIyIi8+PHJlY3QgeD0iOTEiIHk9IjUuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTMiIHJ4PSIyIi8+PHJlY3QgeD0iOTgiIHk9IjEuMCIgd2lkdGg9IjQiIGhlaWdodD0iMjIiIHJ4PSIyIi8+PHJlY3QgeD0iMTA1IiB5PSI4LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjgiIHJ4PSIyIi8+PHJlY3QgeD0iMTEyIiB5PSIzLjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjE3IiByeD0iMiIvPjxyZWN0IHg9IjExOSIgeT0iNi4wIiB3aWR0aD0iNCIgaGVpZ2h0PSIxMiIgcng9IjIiLz48cmVjdCB4PSIxMjYiIHk9IjIuMCIgd2lkdGg9IjQiIGhlaWdodD0iMjAiIHJ4PSIyIi8+PHJlY3QgeD0iMTMzIiB5PSI3LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjEwIiByeD0iMiIvPjwvc3ZnPg==") repeat-x left center; mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMjQiPjxyZWN0IHg9IjAiIHk9IjcuMCIgd2lkdGg9IjQiIGhlaWdodD0iMTAiIHJ4PSIyIi8+PHJlY3QgeD0iNyIgeT0iNC4wIiB3aWR0aD0iNCIgaGVpZ2h0PSIxNiIgcng9IjIiLz48cmVjdCB4PSIxNCIgeT0iOC4wIiB3aWR0aD0iNCIgaGVpZ2h0PSI4IiByeD0iMiIvPjxyZWN0IHg9IjIxIiB5PSIyLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjIwIiByeD0iMiIvPjxyZWN0IHg9IjI4IiB5PSI1LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjE0IiByeD0iMiIvPjxyZWN0IHg9IjM1IiB5PSIxLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjIyIiByeD0iMiIvPjxyZWN0IHg9IjQyIiB5PSI2LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjEyIiByeD0iMiIvPjxyZWN0IHg9IjQ5IiB5PSIzLjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjE4IiByeD0iMiIvPjxyZWN0IHg9IjU2IiB5PSI3LjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjkiIHJ4PSIyIi8+PHJlY3QgeD0iNjMiIHk9IjEuNSIgd2lkdGg9IjQiIGhlaWdodD0iMjEiIHJ4PSIyIi8+PHJlY3QgeD0iNzAiIHk9IjQuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTUiIHJ4PSIyIi8+PHJlY3QgeD0iNzciIHk9IjYuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTEiIHJ4PSIyIi8+PHJlY3QgeD0iODQiIHk9IjIuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTkiIHJ4PSIyIi8+PHJlY3QgeD0iOTEiIHk9IjUuNSIgd2lkdGg9IjQiIGhlaWdodD0iMTMiIHJ4PSIyIi8+PHJlY3QgeD0iOTgiIHk9IjEuMCIgd2lkdGg9IjQiIGhlaWdodD0iMjIiIHJ4PSIyIi8+PHJlY3QgeD0iMTA1IiB5PSI4LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjgiIHJ4PSIyIi8+PHJlY3QgeD0iMTEyIiB5PSIzLjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjE3IiByeD0iMiIvPjxyZWN0IHg9IjExOSIgeT0iNi4wIiB3aWR0aD0iNCIgaGVpZ2h0PSIxMiIgcng9IjIiLz48cmVjdCB4PSIxMjYiIHk9IjIuMCIgd2lkdGg9IjQiIGhlaWdodD0iMjAiIHJ4PSIyIi8+PHJlY3QgeD0iMTMzIiB5PSI3LjAiIHdpZHRoPSI0IiBoZWlnaHQ9IjEwIiByeD0iMiIvPjwvc3ZnPg==") repeat-x left center; }
   .player .timeline input[type="range"]::-webkit-slider-runnable-track { height:24px; background:none; }
   .player .timeline input[type="range"]::-webkit-slider-thumb { opacity:0; }
-  .player .volume { position:absolute; right:300px; top:15px; display:flex; align-items:center; gap:6px; color:#c4c2ce; }
+  .player .volume { position:absolute; right:16px; top:15px; display:flex; align-items:center; gap:6px; color:#c4c2ce; }
   .player #volume-value { display:none; }
   .player .volume input[type="range"] { accent-color:#c4c2ce; }
   .player .volume input[type="range"]::-webkit-slider-thumb { background:#f4f3f7; }
@@ -223,15 +230,15 @@
   body[data-local-player="true"] .layout { height:calc(100vh - 120px); }
   body[data-local-player="false"] .player, body[data-compact="true"] .layout { display:none; }
   body[data-narrow="true"][data-local-player="true"] .layout { height:calc(100vh - 104px); }
-  body[data-narrow="true"] main { padding:74px 18px 24px; }
+  body[data-narrow="true"] main { padding:98px 47px 24px; }
   body[data-narrow="true"] .player { height:92px; }
   body[data-narrow="true"] .player .now .art { left:12px; top:14px; width:62px; height:62px; }
-  body[data-narrow="true"] .player .now-text { left:86px; top:10px; width:calc(100% - 340px); }
+  body[data-narrow="true"] .player .now-text { left:86px; top:10px; width:calc(100% - 304px); }
   body[data-narrow="true"] .player .control-row { right:12px; top:9px; gap:4px; }
   body[data-narrow="true"] .player .icon, body[data-narrow="true"] .player .play { width:36px; height:36px; }
   body[data-narrow="true"] .player .timeline { left:86px; right:14px; bottom:10px; }
   body[data-narrow="true"] .player .volume { display:none; }
-  @media(max-width:920px) { body:not([data-narrow="true"]) .player .volume { display:none; } .player .now-text { width:calc(100% - 370px); } main { padding-top:74px; } }
+  @media(max-width:920px) { body:not([data-narrow="true"]) .player .volume { display:none; } .player .control-row { right:16px; } .player .now-text { width:calc(100% - 356px); } }
   @media(max-width:520px) { .player .mode-icon { display:none; } .player .now-text { width:calc(100% - 250px); } }
   @media(prefers-reduced-motion:reduce) { .tile-art { transition:none; } }
 </style>
@@ -277,7 +284,7 @@
   </main>
 </div>
 <footer class="player" aria-label="Local audio player">
-  <div class="now"><div class="art" aria-hidden="true"><span id="art-placeholder">♫</span><img id="artwork" alt="" hidden></div><div class="now-text"><strong id="now-title">Nothing playing</strong><small id="now-artist">Choose a local song</small></div></div>
+  <div class="now"><div class="art" aria-hidden="true"><span id="art-placeholder">&#9789;</span><img id="artwork" alt="" hidden></div><div class="now-text"><strong id="now-title">Nothing playing</strong><small id="now-artist">Choose a local song</small></div></div>
   <div class="controls">
     <div class="control-row">
       <button class="icon mode-icon" id="shuffle" type="button" aria-label="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3m-3-3 3 3-3 3M4 17h3c1.5 0 2.8-1.5 4-3.5M14 8.5C15 7.5 16 7 17 7h3m-3-3 3 3-3 3"/></svg></button>
@@ -342,6 +349,7 @@
   };
   const renderPlayer = () => {
     const current = tracks.find(track => track.key === currentKey);
+    drawWave(current?.title || 'zodiac');
     $('now-title').textContent = current?.title || 'Nothing playing';
     $('now-artist').textContent = current?.artist || (current ? 'Local file' : 'Choose a local song');
     $('play').dataset.playing = String(!audio.paused);
@@ -363,6 +371,26 @@
     $('volume-waves').setAttribute('d', audio.muted || audio.volume === 0
       ? 'M17 9l5 6M22 9l-5 6' : 'M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12');
     $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
+  };
+  // The same decorative waveform as the app's player: its shape comes from the song's name.
+  let waveName = '';
+  const drawWave = name => {
+    if (name === waveName) return;
+    waveName = name;
+    let seed = 7;
+    for (const letter of String(name)) seed = (seed * 31 + letter.codePointAt(0)) % 9973;
+    const bars = Array.from({ length:60 }, (_, i) => {
+      const x = i / 60;
+      const level = Math.min(1, .25 + .75 * Math.abs(Math.sin(x * 11 + seed) * .6 + Math.sin(x * 29 + seed * 3) * .4));
+      const height = Math.round(5 + level * 17);
+      return `<rect x="${i * 8}" y="${(24 - height) / 2}" width="5" height="${height}" rx="2.5"/>`;
+    }).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="477" height="24" viewBox="0 0 477 24" preserveAspectRatio="none">${bars}</svg>`;
+    const image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    for (const [property, value] of [['mask-image', image], ['mask-size', '100% 100%']]) {
+      $('seek').style.setProperty(`-webkit-${property}`, value);
+      $('seek').style.setProperty(property, value);
+    }
   };
   const renderTracks = () => {
     const list = $('tracks');
@@ -952,7 +980,12 @@
   };
   window.__zcloudSetAccent = color => { document.documentElement.style.setProperty('--accent', color); };
   window.__zcloudPauseLocal = () => audio.pause();
+  let playlistsShown = '';
   window.__zcloudSetPlaylists = (items, state) => {
+    // The app resends the list often; rebuilding the same tiles would make the page stutter.
+    const signature = JSON.stringify([items, state]);
+    if (signature === playlistsShown) return;
+    playlistsShown = signature;
     if (state) {
       sidebar = state;
       $('sidebar-search').value = sidebar.query;

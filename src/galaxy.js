@@ -49,10 +49,11 @@
             body[data-local-player] #zcloud-galaxy { inset:auto; top:calc(0px - var(--galaxy-view-top, 0px)); left:calc(0px - var(--galaxy-view-left, 0px));
                 width:calc(100vw + var(--galaxy-view-left, 0px) + var(--galaxy-view-right, 0px)); height:var(--galaxy-window-height, 100vh); }
             #zcloud-galaxy .galaxy-atmosphere { position:absolute; inset:0; opacity:var(--galaxy-intensity,1); }
-            #zcloud-galaxy .galaxy-light { position:absolute; border-radius:50%; filter:blur(90px); animation:galaxy-wander 28s ease-in-out infinite alternate; animation-delay:var(--galaxy-drift-phase); }
-            #zcloud-galaxy .warm { width:52%; height:70%; right:-6%; top:-14%; background:#c07a48; opacity:.55; }
-            #zcloud-galaxy .cool { width:46%; height:60%; left:30%; bottom:-26%; background:#6f74b8; opacity:.6; animation-direction:alternate-reverse; }
-            #zcloud-galaxy .rose { width:40%; height:55%; left:-14%; top:24%; background:#6e3f66; opacity:.45; }
+            /* Soft-edged gradients, not blur filters: they look the same and cost far less to move. */
+            #zcloud-galaxy .galaxy-light { position:absolute; animation:galaxy-wander 28s ease-in-out infinite alternate; animation-delay:var(--galaxy-drift-phase); will-change:transform; }
+            #zcloud-galaxy .warm { width:76%; height:104%; right:-18%; top:-31%; background:radial-gradient(closest-side,#c07a48 18%,#c07a4800); opacity:.62; }
+            #zcloud-galaxy .cool { width:70%; height:92%; left:18%; bottom:-42%; background:radial-gradient(closest-side,#6f74b8 18%,#6f74b800); opacity:.68; animation-direction:alternate-reverse; }
+            #zcloud-galaxy .rose { width:62%; height:85%; left:-25%; top:9%; background:radial-gradient(closest-side,#6e3f66 18%,#6e3f6600); opacity:.6; }
             @keyframes galaxy-wander { to { transform:translate3d(14%,10%,0) scale(1.15); } }
             #zcloud-galaxy[data-motion="off"] * { animation:none!important; }
             @media (prefers-reduced-motion:reduce) { #zcloud-galaxy * { animation:none!important; } }

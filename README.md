@@ -1,6 +1,6 @@
 # zodiac
 
-A small, Windows-first SoundCloud desktop client. zodiac opens SoundCloud in WebView2, blocks many advertising requests, and adds a playlist sidebar, optional full-playlist shuffle, a customizable accent color, and a native Windows title bar.
+A small, Windows-first SoundCloud desktop client. zodiac opens SoundCloud in WebView2, blocks many advertising requests, and adds a playlist sidebar, full-playlist shuffle, a customizable accent color, and a native Windows title bar.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ Choose **Library** in the side menu to browse SoundCloud playlists and local son
 
 Press **F1** or use **Settings** in the side menu to choose an accent color and adjust playback and privacy options. The window has soft drifting lights behind frosted glass panels. Adjust **Light intensity**, turn off **Light motion**, or turn on **Song colors** so the lights follow the cover art; motion also respects Windows reduced-motion preferences. The Home page uses SoundCloud recommendations; its featured play button plays the first available recommendation.
 
-Settings also include ad blocking, a cover-art glow that slowly drifts around and crossfades when the track changes, **Full-playlist shuffle** (off by default), and **Discord Rich Presence** (on by default). When Discord is running, Rich Presence shows the current track, artist, cover art, and playback progress. Toggle it under **F1 → Discord**. The artwork glow observes changes instead of polling while enabled. Full-playlist shuffle loads the remaining tracks in the active queue before shuffling; this may take a little while for large playlists. Preferences are saved to `%LOCALAPPDATA%\zCloud\settings.json`.
+Settings also include ad blocking, a cover-art glow that slowly drifts around and crossfades when the track changes, **Full-playlist shuffle** (on by default), and **Discord Rich Presence** (on by default). When Discord is running, Rich Presence shows the current track, artist, cover art, and playback progress. Toggle it under **F1 → Discord**. The artwork glow observes changes instead of polling while enabled. Full-playlist shuffle loads the remaining tracks in the active queue before shuffling; this may take a little while for large playlists. Preferences are saved to `%LOCALAPPDATA%\zCloud\settings.json`.
 
 To prove the request hook works without waiting for SoundCloud to load an ad, run:
 

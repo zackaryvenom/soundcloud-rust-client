@@ -107,7 +107,7 @@ mod desktop {
                 cover_glow_enabled: false,
                 galaxy_motion_enabled: true,
                 galaxy_intensity: 100,
-                full_playlist_shuffle_enabled: false,
+                full_playlist_shuffle_enabled: true,
                 discord_rich_presence_enabled: true,
             }
         }
@@ -447,7 +447,7 @@ mod desktop {
         cover_glow_enabled: false,
         galaxy_motion_enabled: true,
         galaxy_intensity: 100,
-        full_playlist_shuffle_enabled: false,
+        full_playlist_shuffle_enabled: true,
         discord_rich_presence_enabled: true,
         ...(window.__RUSTCLOUD_SETTINGS__ || {})
     };
@@ -469,6 +469,14 @@ mod desktop {
     if (!movedToGlass) {
         try { localStorage.setItem('rustcloud.glass-accent', '1'); } catch (_) {}
         if (['#ff5500', '#c9b2f5'].includes(settings.accent_color.toLowerCase())) settings.accent_color = '#82a5f0';
+    }
+    // Full-playlist shuffle used to be off; switch it on once, so shuffle mixes the whole playlist.
+    let shuffleUpgraded = true;
+    try { shuffleUpgraded = !!localStorage.getItem('rustcloud.full-shuffle-default'); } catch (_) {}
+    if (!shuffleUpgraded) {
+        try { localStorage.setItem('rustcloud.full-shuffle-default', '1'); } catch (_) {}
+        settings.full_playlist_shuffle_enabled = true;
+        window.ipc?.postMessage(JSON.stringify({ type:'fullPlaylistShuffle', enabled:true }));
     }
     settings.theme = 'riot-static';
     const saveUiPreferences = () => {
@@ -543,7 +551,8 @@ mod desktop {
     };
 
     const isShuffleActive = () => {
-        const control = document.querySelector(
+        // The player's own button first; pages can hold other buttons labelled "shuffle".
+        const control = document.querySelector('.playControls .shuffleControl') || document.querySelector(
             'button[aria-label*="shuffle" i], button[title*="shuffle" i], ' +
             'button[class*="shuffle"], [role="button"][aria-label*="shuffle" i]'
         );
@@ -839,6 +848,7 @@ mod desktop {
             reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
         });
         root.getElementById('station-local-files').addEventListener('click', () => {
+            window.__zodiacLibraryOpen?.(true);
             sendLibrary();
             post({ type:'openLocalFiles' });
         });
@@ -2238,14 +2248,15 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 return;
             };
             let visible = self.local_visible || self.local_active;
-            if visible {
-                let compact = !self.local_visible;
+            // While hidden, keep it laid out as the Library, so opening it is instant.
+            {
+                let compact = visible && !self.local_visible;
                 let show_local_player = self.local_active;
                 let size = window.inner_size().to_logical::<f64>(window.scale_factor());
                 let view = local_view_bounds(
                     size.width,
                     size.height,
-                    self.local_visible,
+                    self.local_visible || !visible,
                     self.local_active,
                 );
                 let narrow = view.narrow;
@@ -2474,6 +2485,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     }
                 })
                 .with_url(LOCAL_FILES_URL)
+                // The app's own dark plum, so nothing flashes before the page has painted.
+                .with_background_color((34, 28, 42, 255))
                 .with_visible(false)
                 .with_focused(false)
                 .with_bounds(page_bounds(&window))
@@ -2534,10 +2547,10 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         self.update_local_view();
                         if !was_visible && self.local_ready {
                             if let Some(local) = &self.local_webview {
-                                if let Err(error) = local.evaluate_script(
-                                    "window.__zcloudGalaxySync?.();window.__zcloudAnimatePage?.(document.querySelector('main'));",
-                                ) {
-                                    eprintln!("Could not animate the local library: {error}");
+                                if let Err(error) =
+                                    local.evaluate_script("window.__zcloudGalaxySync?.();")
+                                {
+                                    eprintln!("Could not synchronize the local library: {error}");
                                 }
                             }
                         }
@@ -2555,17 +2568,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     }
                 }
                 UserEvent::ShowSoundCloud => {
-                    let was_visible = self.local_visible;
                     self.local_visible = false;
                     self.update_local_view();
                     if let Some(webview) = &self.webview {
-                        if was_visible {
-                            if let Err(error) = webview.evaluate_script(
-                                "window.__zcloudAnimatePage?.(document.querySelector('.l-main'));",
-                            ) {
-                                eprintln!("Could not animate the SoundCloud page: {error}");
-                            }
-                        }
                         if let Err(error) = webview.focus() {
                             eprintln!("Could not focus SoundCloud: {error}");
                         }
