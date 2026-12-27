@@ -56,6 +56,7 @@ mod desktop {
     const LOCAL_FILES_ORIGIN: &str = "http://zcloudfiles.localhost/";
     const LOCAL_FILES_HTML: &str = include_str!("local_files.html");
     const GALAXY_SCRIPT: &str = include_str!("galaxy.js");
+    const WALLPAPER_SCRIPT: &str = include_str!("ui/wallpaper.js");
     const PAGE_TRANSITION_SCRIPT: &str = include_str!("page_transition.js");
     const FONTS_SCRIPT: &str = include_str!("ui/fonts.js");
     const STAGE_SCRIPT: &str = include_str!("ui/stage.js");
@@ -2324,7 +2325,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let local_event_proxy = self.event_proxy.clone();
             let local_webview = match WebViewBuilder::new_with_web_context(&mut web_context)
                 .with_initialization_script(format!(
-                    "{FONTS_SCRIPT}\n{GALAXY_SCRIPT}\n{PAGE_TRANSITION_SCRIPT}"
+                    "{FONTS_SCRIPT}\n{WALLPAPER_SCRIPT}\n{GALAXY_SCRIPT}\n{PAGE_TRANSITION_SCRIPT}"
                 ))
                 .with_custom_protocol("zcloudfiles".to_string(), |_id, request| {
                     if request.method() == wry::http::Method::GET && request.uri().path() == "/" {
@@ -2832,13 +2833,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn settings_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
         Ok(format!(
-            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}",
+            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}\n{}",
             serde_json::to_string(settings)?,
             serde_json::to_string(SHELL_HTML)?,
             serde_json::to_string(SHELL_CSS)?,
             serde_json::to_string(THEME_CSS)?,
             FONTS_SCRIPT,
             STAGE_SCRIPT,
+            WALLPAPER_SCRIPT,
             GALAXY_SCRIPT,
             PAGE_TRANSITION_SCRIPT,
             SETTINGS_UI_SCRIPT
