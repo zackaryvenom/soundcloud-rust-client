@@ -19,7 +19,7 @@
 :root[data-rustcloud-theme] body :is(.header,.l-header,.announcements,.playControls__bg,.playControls__background) { display:none !important; }
 :root[data-rustcloud-theme] body :is(.l-container,#content,.l-fixed-top-one-column,.l-two-column) { width:100% !important; min-width:0 !important; max-width:none !important; }
 :root[data-rustcloud-theme] body :is(#app,.l-container,.l-content,.l-main,.l-sidebar-right,.sound,.trackItem,.systemPlaylistTrackList) { background-color:transparent !important; }
-:root[data-rustcloud-theme] body .l-container.l-content { box-sizing:border-box !important; max-width:960px !important; margin:0 auto !important; padding:28px 28px 24px !important; }
+:root[data-rustcloud-theme] body div.l-container.l-content:not(#zodiac-none) { box-sizing:border-box !important; max-width:1080px !important; margin:0 auto !important; padding:28px 28px 24px !important; }
 
 :root[data-rustcloud-theme] body :is(h1,h2,h3,.sc-type-h1,.sc-type-h2,.mixedSelectionModule__titleText,.soundTitle__title,.playableTile__heading,.trackItem__trackTitle,.userBadge__usernameLink,.profileHeaderInfo__userName) { color:#ece8f4 !important; }
 :root[data-rustcloud-theme] body :is(h1,h2,.mixedSelectionModule__titleText,.profileHeaderInfo__userName) { font-family:"Hanken Grotesk","Segoe UI",sans-serif !important; font-weight:400 !important; letter-spacing:-.01em; }

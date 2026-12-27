@@ -3,12 +3,6 @@
 (() => {
     if (window.top !== window || window.__zodiacMountStage) return;
 
-    // Outline of the moon's shadow: fully dark at 0, fully lit at 1.
-    const shadowPath = played => {
-        const p = Math.max(0, Math.min(1, played || 0));
-        const x = Math.cos(Math.PI * p);
-        return `M0 -50A50 50 0 0 0 0 50A${Math.abs(50 * x).toFixed(2)} 50 0 0 ${x > 0 ? 0 : 1} 0 -50z`;
-    };
     const seconds = text => {
         const value = String(text || '').trim();
         const total = value.replace('-', '').split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
@@ -173,8 +167,6 @@
                 }
             }
             played = progress(track);
-            // With nothing loaded, show the whole moon.
-            $('moon-shadow').setAttribute('d', shadowPath(track.title ? played : 1));
             wave.setAttribute('aria-valuenow', String(Math.round(played * 100)));
             wave.style.setProperty('--played', `${played * 100}%`);
             syncModes();
@@ -195,5 +187,5 @@
 
         return { update, movePill, closeFull: () => setFull(false), isFull: () => stage.dataset.full === 'true' };
     };
-    window.__zodiacStageMath = { shadowPath, seconds, progress };
+    window.__zodiacStageMath = { seconds, progress };
 })();

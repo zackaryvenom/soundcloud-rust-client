@@ -38,11 +38,9 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
 .stage-brand, #station-play-state { display:none; }
 .stage-top { position:absolute; right:16px; bottom:24px; }
 .moon { position:absolute; left:24px; bottom:18px; width:52px; height:52px; border-radius:50%; overflow:hidden; background:#2b2736; transition:left .7s var(--e), bottom .7s var(--e), width .7s var(--e), height .7s var(--e); }
-.moon img, .station-art-placeholder, .moon-shade { position:absolute; inset:0; width:100%; height:100%; }
+.moon img, .station-art-placeholder { position:absolute; inset:0; width:100%; height:100%; }
 .moon img { object-fit:cover; }
 .station-art-placeholder { display:grid; place-items:center; color:var(--accent); font-size:24px; }
-.moon-shade { pointer-events:none; }
-.moon-shade path { fill:#0f0d14; opacity:.6; stroke:none; }
 .moon.swap { animation:moon-in .5s var(--e); }
 .stage-text { position:absolute; left:90px; bottom:24px; width:calc(var(--side) - 100px); max-width:280px; transition:left .7s var(--e), bottom .7s var(--e), width .7s var(--e); }
 #station-track-title { margin:0; font-size:15px; font-weight:500; line-height:1.4; }
