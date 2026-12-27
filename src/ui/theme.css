@@ -61,7 +61,9 @@
 @media (max-width:899px) { :root[data-rustcloud-theme] body::before, :root[data-rustcloud-theme] body::after { left:0; } }
 
 /* SoundCloud's own player stays on the page (the zodiac player drives it) but is not shown. */
-:root[data-rustcloud-theme] body .playControls { visibility:hidden !important; }
+:root[data-rustcloud-theme] body .playControls { visibility:hidden !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
+/* SoundCloud makes some of the bar's parts visible again itself, so hide every part except the queue. */
+:root[data-rustcloud-theme] body .playControls *:not(.queue):not(.queue *) { visibility:hidden !important; }
 :root[data-rustcloud-theme] body :is(.playControls,.playControls__inner) { transform:none !important; }
 :root[data-rustcloud-theme] body .playControls .queue { visibility:hidden; }
 :root[data-rustcloud-theme] body .playControls .queue.m-visible {
