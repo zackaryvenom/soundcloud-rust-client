@@ -744,6 +744,8 @@ mod desktop {
         const themeNonce = document.querySelector('script[nonce]')?.nonce;
         if (themeNonce) themeStyle.nonce = themeNonce;
         (document.head || document.documentElement).appendChild(themeStyle);
+        // The glow layers sit in the page itself, so they can be behind its content.
+        artGlowLayers.forEach(layer => document.body.appendChild(layer));
         const updateDiscoverIntro = () => {
             const discover = document.querySelector('.modular-home-mixed-selection');
             if (!discover) return;
@@ -1740,17 +1742,17 @@ mod desktop {
         const updateArtworkGlow = () => {
             if (!settings.cover_glow_enabled) {
                 artworkGeneration++;
-                artGlowLayers.forEach(layer => { layer.style.opacity = '0'; });
+                artGlowLayers.forEach(layer => layer.classList.remove('lit'));
                 return;
             }
             const artworkUrl = getArtworkUrl();
             if (!artworkUrl) {
                 artworkGeneration++;
                 lastArtworkUrl = '';
-                artGlowLayers.forEach(layer => { layer.style.opacity = '0'; });
+                artGlowLayers.forEach(layer => layer.classList.remove('lit'));
                 return;
             }
-            if (artworkUrl === lastArtworkUrl && Number(artGlowLayers[activeGlowIndex].style.opacity) > 0) return;
+            if (artworkUrl === lastArtworkUrl && artGlowLayers[activeGlowIndex].classList.contains('lit')) return;
 
             lastArtworkUrl = artworkUrl;
             const generation = ++artworkGeneration;
@@ -1758,17 +1760,16 @@ mod desktop {
             const nextGlowIndex = 1 - activeGlowIndex;
             const nextGlow = artGlowLayers[nextGlowIndex];
             const safeUrl = artworkUrl.replace(/["\\]/g, '\\$&');
-            nextGlow.style.opacity = '0';
-            nextGlow.style.backgroundImage =
-                `radial-gradient(ellipse at center, transparent 22%, #101014a8 100%), url("${safeUrl}")`;
+            nextGlow.classList.remove('lit');
+            nextGlow.style.setProperty('--art', `url("${safeUrl}")`);
 
             const artworkImage = new Image();
             artworkImage.onload = () => {
                 if (!settings.cover_glow_enabled || generation !== artworkGeneration) return;
                 requestAnimationFrame(() => {
                     if (!settings.cover_glow_enabled || generation !== artworkGeneration) return;
-                    nextGlow.style.opacity = '0.24';
-                    previousGlow.style.opacity = '0';
+                    nextGlow.classList.add('lit');
+                    previousGlow.classList.remove('lit');
                     activeGlowIndex = nextGlowIndex;
                 });
             };

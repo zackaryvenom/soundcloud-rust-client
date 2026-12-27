@@ -58,8 +58,26 @@
 /* The night sky stays faint. The Galaxy intensity slider still turns it up or down. */
 :root[data-rustcloud-theme] body #zcloud-galaxy { opacity:.22; }
 
-/* Solid strip behind the top tabs, so scrolling content does not run into them. */
-:root[data-rustcloud-theme] body::before { content:""; position:fixed; top:0; left:0; right:0; height:72px; z-index:50; pointer-events:none; background:#0f0d14; }
+/* The cover art glow drifts behind the page, above the night sky. */
+#cover-art-glow-a, #cover-art-glow-b {
+    position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+    opacity:0; visibility:hidden; transition:opacity 2.5s ease, visibility 2.5s;
+}
+#cover-art-glow-a.lit, #cover-art-glow-b.lit { opacity:.5; visibility:visible; }
+:is(#cover-art-glow-a, #cover-art-glow-b) i {
+    position:absolute; left:-18vmax; top:-22vmax; width:62vmax; height:62vmax; border-radius:50%;
+    background:var(--art) center / cover !important; filter:blur(90px) saturate(1.8); will-change:transform;
+    animation:glow-wander-a 48s ease-in-out infinite;
+}
+:is(#cover-art-glow-a, #cover-art-glow-b) i + i {
+    left:auto; top:auto; right:-18vmax; bottom:-22vmax; width:54vmax; height:54vmax; opacity:.8;
+    animation:glow-wander-b 62s ease-in-out infinite;
+}
+@keyframes glow-wander-a { 25% { transform:translate(38vw,12vh) scale(1.15); } 50% { transform:translate(52vw,46vh) scale(.9); } 75% { transform:translate(12vw,38vh) scale(1.2); } }
+@keyframes glow-wander-b { 25% { transform:translate(-30vw,-34vh) scale(.9); } 50% { transform:translate(-54vw,-8vh) scale(1.2); } 75% { transform:translate(-18vw,6vh) scale(1.05); } }
+@media (prefers-reduced-motion:reduce) { :is(#cover-art-glow-a, #cover-art-glow-b) i { animation:none !important; } }
+/* Frosted strip behind the top tabs: the glow shows through, scrolling content is blurred away. */
+:root[data-rustcloud-theme] body::before { content:""; position:fixed; top:0; left:0; right:0; height:72px; z-index:50; pointer-events:none; background:#0f0d14b8; backdrop-filter:blur(24px); }
 
 /* SoundCloud's own player stays on the page (the zodiac player drives it) but is not shown. */
 :root[data-rustcloud-theme] body .playControls { visibility:hidden !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
