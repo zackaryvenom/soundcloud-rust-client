@@ -100,18 +100,6 @@
             if (Number.isFinite(value) && root.activeElement !== volume) volume.value = Math.round(value * 100);
         };
 
-        // Decorative bars, different for every track title.
-        const drawWave = title => {
-            let seed = 7;
-            for (const letter of title) seed = (seed * 31 + letter.charCodeAt(0)) % 2147483647;
-            wave.replaceChildren(...Array.from({ length: 48 }, () => {
-                seed = (seed * 48271) % 2147483647;
-                const bar = document.createElement('i');
-                bar.style.height = `${22 + seed % 78}%`;
-                return bar;
-            }));
-        };
-
         const restart = element => {
             element.classList.remove('swap');
             void element.offsetWidth;
@@ -178,7 +166,6 @@
             if (track.title !== lastTitle) {
                 const first = lastTitle === null;
                 lastTitle = track.title;
-                drawWave(track.title);
                 if (!first) {
                     restart(root.querySelector('.stage-text'));
                     restart(root.querySelector('.moon'));
@@ -189,10 +176,7 @@
             // With nothing loaded, show the whole moon.
             $('moon-shadow').setAttribute('d', shadowPath(track.title ? played : 1));
             wave.setAttribute('aria-valuenow', String(Math.round(played * 100)));
-            const bars = wave.children;
-            for (let i = 0; i < bars.length; i++) {
-                bars[i].classList.toggle('played', i < played * bars.length);
-            }
+            wave.style.setProperty('--played', `${played * 100}%`);
             syncModes();
             syncVolume();
         };
