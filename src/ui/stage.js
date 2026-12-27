@@ -284,6 +284,9 @@
                 : root.querySelector('.station-nav-link[aria-current="page"]');
             for (const link of root.querySelectorAll('.station-nav-link')) link.classList.toggle('on', link === current);
             pill.style.opacity = current ? '1' : '0';
+            for (const pin of root.querySelectorAll('.station-pin[data-path]')) {
+                pin.classList.toggle('on', !libraryOpen && pin.dataset.path === window.location.pathname);
+            }
             if (!current) return;
             pill.style.width = `${current.offsetWidth}px`;
             pill.style.height = `${current.offsetHeight}px`;

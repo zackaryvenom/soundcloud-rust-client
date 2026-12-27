@@ -136,6 +136,8 @@ mod desktop {
         TrackUpdate { track: PlaybackTrack },
         #[serde(rename = "openLocalFiles")]
         OpenLocalFiles,
+        #[serde(rename = "playLocalPin")]
+        PlayLocalPin { key: String },
         #[serde(rename = "showSoundCloud")]
         ShowSoundCloud,
         #[serde(rename = "soundCloudPlaying")]
@@ -166,8 +168,17 @@ mod desktop {
         OpenRoute { route: String },
         #[serde(rename = "open-settings")]
         OpenSettings,
+        #[serde(rename = "local-pins")]
+        LocalPins { items: Vec<LocalPin> },
         #[serde(rename = "sidebar-action")]
         SidebarAction { action: String, value: String },
+    }
+
+    /// A song pinned in the Library, listed in the menu.
+    #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+    struct LocalPin {
+        key: String,
+        title: String,
     }
 
     #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -1136,7 +1147,51 @@ mod desktop {
                 libraryStatus.textContent = 'Could not open this page without stopping playback.';
             }
         };
-        const sendLibrary = () => post({
+        let localPinItems = [];
+        let pinsShown = '';
+        const renderPins = () => {
+            const list = root.getElementById('station-pin-list');
+            const pins = [
+                ...libraryItems.filter(item => pinnedPlaylistUrls.has(item.url))
+                    .map(item => ({ title:item.title, url:item.url, artwork:item.artwork || '' })),
+                ...localPinItems
+            ];
+            const signature = JSON.stringify(pins);
+            if (signature === pinsShown) return;
+            pinsShown = signature;
+            root.getElementById('station-pins').hidden = !pins.length;
+            list.replaceChildren(...pins.map(item => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'station-pin';
+                button.title = item.title;
+                const art = document.createElement('i');
+                if (/^https:\/\/[a-z0-9.-]+\.sndcdn\.com\/[^"\\]+$/i.test(item.artwork || '')) {
+                    art.style.backgroundImage = `url("${item.artwork}")`;
+                } else {
+                    art.textContent = '♫';
+                }
+                const name = document.createElement('span');
+                name.textContent = item.title;
+                button.append(art, name);
+                if (item.key) {
+                    button.addEventListener('click', () => post({ type:'playLocalPin', key:item.key }));
+                } else {
+                    button.dataset.path = new URL(item.url).pathname;
+                    button.addEventListener('click', () => {
+                        post({ type:'showSoundCloud' });
+                        navigateSoundCloud(item.url);
+                    });
+                }
+                return button;
+            }));
+            stage.movePill();
+        };
+        window.__zodiacSetLocalPins = items => {
+            localPinItems = items.map(item => ({ key:item.key, title:item.title }));
+            renderPins();
+        };
+        const sendLibrary = () => (renderPins(), post({
             type: 'librarySnapshot',
             items: libraryItems.map(item => ({
                 title: item.title, url: item.url, artwork: item.artwork || '',
@@ -1149,7 +1204,7 @@ mod desktop {
                 status:libraryStatus.textContent,
                 scrollbar:Math.max(0, window.innerWidth - document.documentElement.clientWidth)
             }
-        });
+        }));
         window.__RUSTCLOUD_SEND_LIBRARY__ = sendLibrary;
         window.addEventListener('resize', sendLibrary);
         window.__RUSTCLOUD_SIDEBAR_ACTION__ = (action, value) => {
@@ -2119,6 +2174,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
         SidebarAction(String, String),
         OpenPlaylist(String),
         PinPlaylist(String, bool),
+        LocalPins(Vec<LocalPin>),
+        PlayLocalPin(String),
         OpenRoute(String),
         OpenSettings,
     }
@@ -2133,6 +2190,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         local_ready: bool,
         library_snapshot: Vec<LibraryPlaylist>,
         sidebar_state: SidebarState,
+        local_pins: Vec<LocalPin>,
         block_test: bool,
         event_proxy: EventLoopProxy<UserEvent>,
         filter_engine: Arc<RwLock<Engine>>,
@@ -2162,6 +2220,19 @@ The requests are answered locally; they are not sent to those hosts.</p>
     }
 
     impl App {
+        fn send_local_pins(&self) {
+            let (Some(webview), Ok(pins)) =
+                (&self.webview, serde_json::to_string(&self.local_pins))
+            else {
+                return;
+            };
+            if let Err(error) =
+                webview.evaluate_script(&format!("window.__zodiacSetLocalPins?.({pins});"))
+            {
+                eprintln!("Could not show the pinned songs: {error}");
+            }
+        }
+
         fn update_local_view(&self) {
             let (Some(window), Some(local)) = (&self.window, &self.local_webview) else {
                 return;
@@ -2368,6 +2439,17 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         }
                         Ok(LocalFilesMessage::OpenRoute { route }) => UserEvent::OpenRoute(route),
                         Ok(LocalFilesMessage::OpenSettings) => UserEvent::OpenSettings,
+                        Ok(LocalFilesMessage::LocalPins { items }) => {
+                            if items.len() > 200
+                                || items
+                                    .iter()
+                                    .any(|item| item.key.len() > 4096 || item.title.len() > 1024)
+                            {
+                                eprintln!("Ignored an oversized list of pinned songs.");
+                                return;
+                            }
+                            UserEvent::LocalPins(items)
+                        }
                         Ok(LocalFilesMessage::SidebarAction { action, value }) => {
                             let valid = match action.as_str() {
                                 "compact" => value == "true" || value == "false",
@@ -2544,6 +2626,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     self.library_snapshot = items;
                     self.sidebar_state = sidebar;
                     self.update_local_library();
+                    self.send_local_pins();
                 }
                 UserEvent::SidebarAction(action, value) => {
                     if let Some(webview) = &self.webview {
@@ -2593,6 +2676,20 @@ The requests are answered locally; they are not sent to those hosts.</p>
                             if let Err(error) = webview.evaluate_script(&script) {
                                 eprintln!("Could not update the playlist pin: {error}");
                             }
+                        }
+                    }
+                }
+                UserEvent::LocalPins(items) => {
+                    self.local_pins = items;
+                    self.send_local_pins();
+                }
+                UserEvent::PlayLocalPin(key) => {
+                    if let (Some(local), Ok(key)) =
+                        (&self.local_webview, serde_json::to_string(&key))
+                    {
+                        let script = format!("window.__zcloudPlayPin?.({key});");
+                        if let Err(error) = local.evaluate_script(&script) {
+                            eprintln!("Could not play the pinned song: {error}");
                         }
                     }
                 }
@@ -2873,6 +2970,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
         let event = match &message {
             SettingsMessage::OpenLocalFiles => Some(UserEvent::OpenLocalFiles),
             SettingsMessage::ShowSoundCloud => Some(UserEvent::ShowSoundCloud),
+            SettingsMessage::PlayLocalPin { key } if key.len() <= 4096 => {
+                Some(UserEvent::PlayLocalPin(key.clone()))
+            }
             SettingsMessage::SoundCloudPlaying => Some(UserEvent::SoundCloudPlaying),
             SettingsMessage::LibrarySnapshot { items, sidebar } => {
                 if items.len() > 2_000
@@ -2979,6 +3079,8 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 }
             }
             SettingsMessage::TrackUpdate { .. } => unreachable!(),
+            // An oversized key gets this far; ignore it.
+            SettingsMessage::PlayLocalPin { .. } => return,
             SettingsMessage::OpenLocalFiles
             | SettingsMessage::ShowSoundCloud
             | SettingsMessage::SoundCloudPlaying
@@ -3144,6 +3246,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             local_ready: false,
             library_snapshot: Vec::new(),
             sidebar_state: SidebarState::default(),
+            local_pins: Vec::new(),
             block_test: std::env::args().any(|arg| arg == "--block-test"),
             event_proxy,
             filter_engine,

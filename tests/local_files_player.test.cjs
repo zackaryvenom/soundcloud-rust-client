@@ -238,6 +238,9 @@ test('unified library filters, pins and navigates without sending local paths', 
   assert.equal(p.element('local-pins').children[0].children[1].getAttribute('aria-pressed'), 'true');
   assert.equal(p.element('local-pins').children[0].children[0].textContent, 'Alpha');
   assert.equal(p.messageBodies.some(message => JSON.stringify(message).includes('Alpha.mp3')), false);
+  assert.deepEqual(p.messageBodies.find(message => message.type === 'local-pins'), {
+    type: 'local-pins', items: [{ key: 'pin-1', title: 'Alpha' }]
+  });
   p.element('filter-local').click();
   assert.equal(p.element('playlists-section').hidden, true);
   assert.equal(p.element('tracks-section').hidden, false);

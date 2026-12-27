@@ -429,7 +429,28 @@
       source:'local', title:track.title, track, pinned:localPins.has(track.key)
     }))
   ];
+  let sentPins = '[]';
+  const pinIds = new Map();
+  const pinId = key => {
+    if (!pinIds.has(key)) pinIds.set(key, `pin-${pinIds.size + 1}`);
+    return pinIds.get(key);
+  };
+  // The app's menu lists pinned songs too.
+  const sendPins = () => {
+    const items = tracks.filter(track => localPins.has(track.key)).slice(0, 200)
+      // A made-up number stands in for the file, so no folder or file path leaves this page.
+      .map(track => ({ key:pinId(track.key), title:String(track.title).slice(0, 300) }));
+    const signature = JSON.stringify(items);
+    if (signature === sentPins) return;
+    sentPins = signature;
+    post('local-pins', { items });
+  };
+  window.__zcloudPlayPin = id => {
+    const track = tracks.find(item => pinIds.get(item.key) === id);
+    if (track) playTrack(track);
+  };
   const renderCollection = () => {
+    sendPins();
     const query = $('search').value.trim().toLocaleLowerCase();
     const items = collectionItems().filter(item =>
       `${item.title} ${item.track?.artist || ''}`.toLocaleLowerCase().includes(query)
