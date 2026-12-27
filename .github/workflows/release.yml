@@ -1,0 +1,33 @@
+# Builds zodiac.exe on Windows and publishes it as a release when a version tag is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Keep Unix line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Rust tests
+        run: cargo test --locked
+      - name: JavaScript tests
+        run: node --test tests/galaxy.test.cjs tests/page_transition.test.cjs tests/local_files_player.test.cjs tests/search.test.cjs
+      - name: Build
+        run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zodiac
+          path: target/release/zodiac.exe
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" target/release/zodiac.exe --title "zodiac ${{ github.ref_name }}" --notes-file docs/release-notes.md

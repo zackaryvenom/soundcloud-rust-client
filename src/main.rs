@@ -3416,10 +3416,10 @@ The requests are answered locally; they are not sent to those hosts.</p>
         }
 
         #[test]
-        fn defaults_to_riot_static_with_moon_lavender() {
+        fn defaults_to_riot_static_with_periwinkle() {
             let settings = AppSettings::default();
             assert_eq!(settings.theme, "riot-static");
-            assert_eq!(settings.accent_color, "#c9b2f5");
+            assert_eq!(settings.accent_color, "#82a5f0");
         }
 
         #[test]
