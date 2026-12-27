@@ -88,6 +88,11 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
 }
 .stage-transport button:not(:disabled):hover, .station-action:not(:disabled):hover, #stage-expand:hover { background:#ffffff22; color:#fff; transform:translateY(-2px); }
 .stage-transport button[aria-pressed="true"], .station-action[aria-pressed="true"] { color:var(--accent); }
+/* Shuffle and repeat get a solid fill when on, so it is clear which is lit. */
+#stage-shuffle[aria-pressed="true"], #stage-repeat[aria-pressed="true"],
+#stage-shuffle[aria-pressed="true"]:hover, #stage-repeat[aria-pressed="true"]:hover { background:var(--accent); color:#15121c; }
+#stage-repeat { position:relative; }
+#stage-repeat[aria-label="Repeat one"]::after { content:"1"; position:absolute; right:8px; top:6px; font:700 10px/1 sans-serif; }
 #stage-play .i-play { fill:currentColor; }
 #stage-play .i-pause { display:none; stroke-width:3; }
 #station-onair[data-playing="true"] .i-play { display:none; }

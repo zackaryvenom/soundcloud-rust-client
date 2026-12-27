@@ -572,18 +572,13 @@ mod desktop {
     };
 
     const installShuffleEnhancement = () => {
-        if (!settings.full_playlist_shuffle_enabled || window.__rustcloudShuffleController) return;
+        if (window.__rustcloudShuffleController) return;
         const runtime = findWebpackRequire();
         const controller = runtime && findShuffleController(runtime);
         if (!controller) {
             if (!shufflePatchTimer) {
                 shufflePatchAttempts = 0;
                 shufflePatchTimer = window.setInterval(() => {
-                    if (!settings.full_playlist_shuffle_enabled) {
-                        clearInterval(shufflePatchTimer);
-                        shufflePatchTimer = null;
-                        return;
-                    }
                     shufflePatchAttempts++;
                     const nextRuntime = findWebpackRequire();
                     const nextController = nextRuntime && findShuffleController(nextRuntime);
@@ -603,64 +598,120 @@ mod desktop {
         patchShuffleController(controller);
     };
 
+    const loadWholeQueue = async controller => {
+        shuffleLoading = true;
+        const startedAt = Date.now();
+        showShuffleStatus('Loading the rest of this playlist before shuffling…');
+        try {
+            while (controller.hasMoreAhead()) {
+                if (!settings.full_playlist_shuffle_enabled) {
+                    throw new Error('Full-playlist shuffle was disabled.');
+                }
+                if (Date.now() - startedAt > 60000) {
+                    throw new Error('Loading the playlist timed out.');
+                }
+
+                const currentQueue = controller.getQueue();
+                const previousLength = currentQueue ? currentQueue.length : 0;
+                let requestError = null;
+                Promise.resolve(controller.pullNext(shufflePageSize))
+                    .catch(error => { requestError = error; });
+
+                const requestDeadline = Date.now() + 10000;
+                let advanced = false;
+                while (Date.now() < requestDeadline) {
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                    if (requestError) throw requestError;
+                    const updatedQueue = controller.getQueue();
+                    const updatedLength = updatedQueue ? updatedQueue.length : 0;
+                    if (updatedLength > previousLength || !controller.hasMoreAhead()) {
+                        advanced = true;
+                        break;
+                    }
+                }
+                if (!advanced) throw new Error('SoundCloud did not load another playlist page.');
+            }
+            const loadedQueue = controller.getQueue();
+            showShuffleStatus(`Loaded ${loadedQueue ? loadedQueue.length : 'all'} tracks. Shuffling now.`);
+        } catch (error) {
+            console.warn('[zodiac] Full-playlist shuffle could not load every track:', error);
+            showShuffleStatus('Could not load every track; shuffling the tracks currently loaded.');
+        } finally {
+            shuffleLoading = false;
+        }
+    };
+
+    const shuffleMemoryKey = 'rustcloud.shuffle-on';
+    const rememberShuffle = controller => {
+        try {
+            localStorage.setItem(shuffleMemoryKey, controller.getState?.('shuffle') ? '1' : '0');
+        } catch (_) {}
+    };
+    let playlistGeneration = 0;
+
+    // A newly started playlist is mixed straight away when shuffle is already on.
+    const mixNewPlaylist = async (controller, toggle) => {
+        const generation = ++playlistGeneration;
+        const pause = () => new Promise(resolve => setTimeout(resolve, 200));
+        const current = () => generation === playlistGeneration && controller.getState?.('shuffle');
+        const deadline = Date.now() + 10000;
+        do { await pause(); } while (current() && !controller.getCurrentQueueItem?.() && Date.now() < deadline);
+        while (current() && shuffleLoading) await pause();
+        if (!current() || !controller.getCurrentQueueItem?.()) return;
+        if (controller.hasMoreAhead()) await loadWholeQueue(controller);
+        if (!current()) return;
+
+        const upcoming = () => {
+            const items = controller.getQueue();
+            const from = items.indexOf(controller.getCurrentQueueItem()) + 1;
+            return Array.from({ length: items.length - from }, (_, i) => items.at(from + i));
+        };
+        // Off and on again mixes everything that is waiting, not only what had loaded.
+        toggle.call(controller);
+        const before = upcoming();
+        toggle.call(controller);
+        const after = upcoming();
+        const moved = after.filter((item, i) => item !== before[i]).length;
+        showShuffleStatus(`Shuffle on: ${after.length} songs waiting, ${moved} moved.`);
+    };
+
     const patchShuffleController = controller => {
         if (window.__rustcloudShuffleController) return;
         const originalToggle = controller.toggleShuffle;
+        const toggle = function(...args) {
+            const result = originalToggle.apply(this, args);
+            rememberShuffle(controller);
+            return result;
+        };
         controller.toggleShuffle = async function(...args) {
             if (!settings.full_playlist_shuffle_enabled || isShuffleActive()) {
-                return originalToggle.apply(this, args);
+                return toggle.apply(this, args);
             }
             if (shuffleLoading) return;
 
             const queue = controller.getQueue();
             if (!queue || !controller.hasMoreAhead()) {
-                return originalToggle.apply(this, args);
+                return toggle.apply(this, args);
             }
 
-            shuffleLoading = true;
-            const startedAt = Date.now();
-            showShuffleStatus('Loading the rest of this playlist before shuffling…');
-            try {
-                while (controller.hasMoreAhead()) {
-                    if (!settings.full_playlist_shuffle_enabled) {
-                        throw new Error('Full-playlist shuffle was disabled.');
-                    }
-                    if (Date.now() - startedAt > 60000) {
-                        throw new Error('Loading the playlist timed out.');
-                    }
-
-                    const currentQueue = controller.getQueue();
-                    const previousLength = currentQueue ? currentQueue.length : 0;
-                    let requestError = null;
-                    Promise.resolve(controller.pullNext(shufflePageSize))
-                        .catch(error => { requestError = error; });
-
-                    const requestDeadline = Date.now() + 10000;
-                    let advanced = false;
-                    while (Date.now() < requestDeadline) {
-                        await new Promise(resolve => setTimeout(resolve, 200));
-                        if (requestError) throw requestError;
-                        const updatedQueue = controller.getQueue();
-                        const updatedLength = updatedQueue ? updatedQueue.length : 0;
-                        if (updatedLength > previousLength || !controller.hasMoreAhead()) {
-                            advanced = true;
-                            break;
-                        }
-                    }
-                    if (!advanced) throw new Error('SoundCloud did not load another playlist page.');
-                }
-                const loadedQueue = controller.getQueue();
-                showShuffleStatus(`Loaded ${loadedQueue ? loadedQueue.length : 'all'} tracks. Shuffling now.`);
-            } catch (error) {
-                console.warn('[zodiac] Full-playlist shuffle could not load every track:', error);
-                showShuffleStatus('Could not load every track; shuffling the tracks currently loaded.');
-            } finally {
-                shuffleLoading = false;
-            }
-
-            return originalToggle.apply(this, args);
+            await loadWholeQueue(controller);
+            return toggle.apply(this, args);
         };
+        const originalPlaySource = controller.playSource;
+        if (typeof originalPlaySource === 'function') {
+            controller.playSource = function(...args) {
+                const result = originalPlaySource.apply(this, args);
+                if (settings.full_playlist_shuffle_enabled && controller.getState?.('shuffle')) {
+                    mixNewPlaylist(controller, originalToggle);
+                }
+                return result;
+            };
+        }
         window.__rustcloudShuffleController = controller;
+        // Shuffle stays on from one start of zodiac to the next.
+        let remembered = false;
+        try { remembered = localStorage.getItem(shuffleMemoryKey) === '1'; } catch (_) {}
+        if (remembered && controller.getState?.('shuffle') === false) originalToggle.call(controller);
     };
 
     const mount = () => {
