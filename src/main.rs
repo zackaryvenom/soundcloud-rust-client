@@ -56,7 +56,6 @@ mod desktop {
     const LOCAL_FILES_ORIGIN: &str = "http://zcloudfiles.localhost/";
     const LOCAL_FILES_HTML: &str = include_str!("local_files.html");
     const GALAXY_SCRIPT: &str = include_str!("galaxy.js");
-    const WALLPAPER_SCRIPT: &str = include_str!("ui/wallpaper.js");
     const PAGE_TRANSITION_SCRIPT: &str = include_str!("page_transition.js");
     const FONTS_SCRIPT: &str = include_str!("ui/fonts.js");
     const STAGE_SCRIPT: &str = include_str!("ui/stage.js");
@@ -103,7 +102,7 @@ mod desktop {
         fn default() -> Self {
             Self {
                 ad_block_enabled: true,
-                accent_color: String::from("#c9b2f5"),
+                accent_color: String::from("#82a5f0"),
                 theme: String::from("riot-static"),
                 cover_glow_enabled: false,
                 galaxy_motion_enabled: true,
@@ -432,7 +431,7 @@ mod desktop {
 
     const settings = {
         ad_block_enabled: true,
-        accent_color: '#c9b2f5',
+        accent_color: '#82a5f0',
         theme: 'riot-static',
         cover_glow_enabled: false,
         galaxy_motion_enabled: true,
@@ -453,10 +452,13 @@ mod desktop {
     } catch (error) {
         console.warn('[zodiac] Could not restore theme preferences:', error);
     }
-    // SoundCloud orange was the old default; move it to the new one once.
-    let hasSavedColor = false;
-    try { hasSavedColor = !!localStorage.getItem(uiPreferencesKey); } catch (_) {}
-    if (!hasSavedColor && settings.accent_color === '#ff5500') settings.accent_color = '#c9b2f5';
+    // Move people still on an old default color to the new one, once.
+    let movedToGlass = true;
+    try { movedToGlass = !!localStorage.getItem('rustcloud.glass-accent'); } catch (_) {}
+    if (!movedToGlass) {
+        try { localStorage.setItem('rustcloud.glass-accent', '1'); } catch (_) {}
+        if (['#ff5500', '#c9b2f5'].includes(settings.accent_color.toLowerCase())) settings.accent_color = '#82a5f0';
+    }
     settings.theme = 'riot-static';
     const saveUiPreferences = () => {
         try {
@@ -840,6 +842,8 @@ mod desktop {
         });
         const toggleSettings = () => {
             setLibraryOpen(false);
+            // The Library page would cover the settings panel, so leave it first.
+            if (!panel.classList.contains('open')) post({ type:'showSoundCloud' });
             setOpen(!panel.classList.contains('open'));
         };
         root.getElementById('station-settings').addEventListener('click', toggleSettings);
@@ -1194,6 +1198,8 @@ mod desktop {
             if (event.defaultPrevented || event.button !== 0 ||
                 event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
+            // The menu stays visible beside the Library page, so leave that page first.
+            post({ type:'showSoundCloud' });
             navigateSoundCloud(link.href);
         }));
         const renderLibrary = () => {
@@ -2202,10 +2208,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
             if let Err(error) = local.set_visible(visible) {
                 eprintln!("Could not change local files visibility: {error}");
             }
-            if !self.local_visible {
-                if let Some(webview) = &self.webview {
-                    if let Err(error) = webview.evaluate_script("window.__zcloudGalaxySync?.();") {
-                        eprintln!("Could not synchronize the galaxy: {error}");
+            if let Some(webview) = &self.webview {
+                let script = format!(
+                    "window.__zodiacLibraryOpen?.({});window.__zcloudGalaxySync?.();",
+                    self.local_visible
+                );
+                {
+                    if let Err(error) = webview.evaluate_script(&script) {
+                        eprintln!("Could not synchronize the main view: {error}");
                     }
                 }
             }
@@ -2325,7 +2335,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             let local_event_proxy = self.event_proxy.clone();
             let local_webview = match WebViewBuilder::new_with_web_context(&mut web_context)
                 .with_initialization_script(format!(
-                    "{FONTS_SCRIPT}\n{WALLPAPER_SCRIPT}\n{GALAXY_SCRIPT}\n{PAGE_TRANSITION_SCRIPT}"
+                    "{FONTS_SCRIPT}\n{GALAXY_SCRIPT}\n{PAGE_TRANSITION_SCRIPT}"
                 ))
                 .with_custom_protocol("zcloudfiles".to_string(), |_id, request| {
                     if request.method() == wry::http::Method::GET && request.uri().path() == "/" {
@@ -2833,14 +2843,13 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn settings_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
         Ok(format!(
-            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}\n{}",
+            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}",
             serde_json::to_string(settings)?,
             serde_json::to_string(SHELL_HTML)?,
             serde_json::to_string(SHELL_CSS)?,
             serde_json::to_string(THEME_CSS)?,
             FONTS_SCRIPT,
             STAGE_SCRIPT,
-            WALLPAPER_SCRIPT,
             GALAXY_SCRIPT,
             PAGE_TRANSITION_SCRIPT,
             SETTINGS_UI_SCRIPT

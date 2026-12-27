@@ -1,24 +1,27 @@
+<div id="station-window" aria-hidden="true"></div>
+<div id="station-pane" aria-hidden="true"></div>
+<form id="station-search-form" action="https://soundcloud.com/search" method="get">
+        <input id="station-search" name="q" type="search" placeholder="Search SoundCloud" aria-label="Search SoundCloud">
+        <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg></button>
+    </form>
 <header id="station-top">
     <span class="top-brand">zodiac<i>.</i></span>
     <nav id="station-nav" aria-label="Main">
         <span id="station-pill" aria-hidden="true"></span>
-        <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">Home</a>
-        <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream">Following</a>
-        <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes">Liked</a>
-        <button class="station-nav-link" id="station-local-files" type="button">Library</button>
+        <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
+        <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream" title="Following"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c2 1 4 3 4 6"/></svg><span>Following</span></a>
+        <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes" title="Liked"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.6-8-10.5C4 4 10 3.5 12 7.2 14 3.5 20 4 20 9.5 20 15.4 12 20 12 20z"/></svg><span>Liked</span></a>
+        <button class="station-nav-link" id="station-local-files" type="button" title="Library"><svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg><span>Library</span></button>
     </nav>
-    <form id="station-search-form" action="https://soundcloud.com/search" method="get">
-        <input id="station-search" name="q" type="search" placeholder="Search SoundCloud" aria-label="Search SoundCloud">
-        <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg></button>
-    </form>
-    <button id="station-settings" type="button" aria-label="Settings" title="Settings (F1)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+    
+    <button id="station-settings" type="button" aria-label="Settings" title="Settings (F1)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Settings</span></button>
 </header>
 
 <aside id="station-onair" aria-label="Player" data-full="false">
     <div class="stage-top">
         <span class="stage-brand">zodiac</span>
         <span id="station-play-state">Paused</span>
-        <button id="stage-expand" type="button" aria-label="Open full view" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button id="stage-expand" type="button" aria-label="Open player card" aria-expanded="false"><svg viewBox="0 0 24 24"><path class="i-open" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="i-close" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
     </div>
     <div class="moon">
         <img id="station-artwork" alt="Current track artwork" hidden>
@@ -30,7 +33,7 @@
             <p id="station-track-artist">Pick a song to start</p>
         </div>
         <div class="stage-seek">
-            <div id="stage-wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <div id="stage-wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="wave-dim"></div><div class="wave-lit"></div></div>
             <div class="stage-times"><span id="stage-elapsed">0:00</span><span id="stage-duration">0:00</span></div>
         </div>
         <div class="stage-transport">
@@ -67,6 +70,7 @@
     <div class="topline"><h1>Settings</h1><button id="close" type="button" aria-label="Close settings">&#215;</button></div>
     <p class="section-label">Color</p>
     <div class="palette" role="group" aria-label="Accent color">
+        <button class="swatch" data-color="#82a5f0" aria-label="Periwinkle"></button>
         <button class="swatch" data-color="#c9b2f5" aria-label="Moon lavender"></button>
         <button class="swatch" data-color="#fb8fb0" aria-label="Pink"></button>
         <button class="swatch" data-color="#ff6b7f" aria-label="Coral red"></button>
@@ -76,13 +80,13 @@
         <button class="swatch" data-color="#ede9f5" aria-label="Moonlight white"></button>
         <input id="custom-color" type="color" aria-label="Choose a custom color">
     </div>
-    <p class="section-label">Night sky</p>
+    <p class="section-label">Background</p>
     <div class="card">
-        <label class="title" for="galaxy-intensity">Sky intensity <output id="galaxy-intensity-value"></output></label>
+        <label class="title" for="galaxy-intensity">Light intensity <output id="galaxy-intensity-value"></output></label>
         <input id="galaxy-intensity" type="range" min="0" max="100" step="1">
     </div>
-    <label class="card row"><span><span class="title">Sky motion</span><span class="description">Drifting and shooting stars above the mountains.</span></span><span class="switch"><input id="galaxy-motion" type="checkbox" aria-label="Sky motion"><span class="track"></span></span></label>
-    <label class="card row"><span><span class="title">Cover art glow</span><span class="description">Soft light in the colors of the cover, slowly drifting around.</span></span><span class="switch"><input id="cover-glow" type="checkbox" aria-label="Cover art glow"><span class="track"></span></span></label>
+    <label class="card row"><span><span class="title">Light motion</span><span class="description">The soft lights drift slowly.</span></span><span class="switch"><input id="galaxy-motion" type="checkbox" aria-label="Light motion"><span class="track"></span></span></label>
+    <label class="card row"><span><span class="title">Song colors</span><span class="description">The lights take on the colors of the cover.</span></span><span class="switch"><input id="cover-glow" type="checkbox" aria-label="Song colors"><span class="track"></span></span></label>
     <p class="section-label">Listening</p>
     <label class="card row"><span><span class="title">Ad blocking</span><span class="description">Blocks requests matched by your filter lists.</span><span id="blocked-count" class="description" role="status" aria-live="polite">0 ad requests blocked this session</span></span><span class="switch"><input id="adblock" type="checkbox" aria-label="Ad blocking"><span class="track"></span></span></label>
     <label class="card row"><span><span class="title">Full-playlist shuffle</span><span class="description">Loads the whole playlist before shuffling.</span></span><span class="switch"><input id="full-playlist-shuffle" type="checkbox" aria-label="Full-playlist shuffle"><span class="track"></span></span></label>

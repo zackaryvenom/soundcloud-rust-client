@@ -19,9 +19,8 @@ function galaxy(now, enabled = true, intensity = 100) {
     }
     setAttribute() {}
     set innerHTML(value) {
-      this.fields = value.includes('galaxy-stars') ? [new Element(), new Element()] : [];
+      this.html = value;
     }
-    querySelectorAll() { return this.fields; }
     appendChild(child) { this.children.push(child); }
     prepend(child) { this.children.push(child); child.isConnected = true; }
     getAnimations() { return this.animations; }
@@ -39,14 +38,11 @@ function galaxy(now, enabled = true, intensity = 100) {
   return { window, sky: body.children[0], setTime: value => { now = value; } };
 }
 
-test('views render the same deterministic stars and wall-clock phases', () => {
+test('views start the background lights at the same wall-clock phase', () => {
   const first = galaxy(123456);
   const second = galaxy(123456);
-  const stars = sky => sky.fields.flatMap(field => field.children.map(star => star.properties));
-  assert.equal(stars(first.sky).length, 120);
-  assert.deepEqual(stars(first.sky), stars(second.sky));
-  assert.equal(first.sky.properties['--galaxy-drift-phase'], '-3456ms');
-  assert.equal(first.sky.properties['--galaxy-shoot-phase'], '-3456ms');
+  assert.equal(first.sky.properties['--galaxy-drift-phase'], '-11456ms');
+  assert.deepEqual(first.sky.properties, second.sky.properties);
 });
 
 test('galaxy intensity initializes and updates without restarting its animation', () => {
@@ -66,7 +62,7 @@ test('motion preference survives mounting and resynchronizes when changed', () =
   view.setTime(125000);
   view.window.__zcloudGalaxySetMotion(true);
   assert.equal(view.sky.dataset.motion, 'on');
-  assert.equal(view.sky.properties['--galaxy-drift-phase'], '-5000ms');
+  assert.equal(view.sky.properties['--galaxy-drift-phase'], '-13000ms');
   assert.equal(view.sky.animations[0].cancelCount, 1);
   assert.equal(view.sky.animations[0].playCount, 1);
   view.window.__zcloudGalaxySetMotion(false);

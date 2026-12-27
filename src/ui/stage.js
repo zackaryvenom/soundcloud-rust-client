@@ -207,7 +207,7 @@
             stage.dataset.full = String(full);
             const button = $('stage-expand');
             button.setAttribute('aria-expanded', String(full));
-            button.setAttribute('aria-label', full ? 'Close full view' : 'Open full view');
+            button.setAttribute('aria-label', full ? 'Close player card' : 'Open player card');
         };
         $('stage-expand').addEventListener('click', () => {
             const full = stage.dataset.full !== 'true';
@@ -241,6 +241,7 @@
             playing = track.isPlaying;
             if (track.title !== title) {
                 title = track.title;
+                drawWave(title);
                 position = elapsed;
                 seeking = null;
             }
@@ -254,14 +255,46 @@
             syncVolume();
         };
 
+        // The waveform is decoration: its shape is made from the track's name.
+        const drawWave = name => {
+            let seed = 7;
+            for (const letter of String(name)) seed = (seed * 31 + letter.codePointAt(0)) % 9973;
+            const level = x => Math.min(1, .25 + .75 * Math.abs(Math.sin(x * 11 + seed) * .6 + Math.sin(x * 29 + seed * 3) * .4));
+            for (const layer of wave.querySelectorAll('.wave-dim, .wave-lit')) {
+                layer.replaceChildren(...Array.from({ length: 60 }, (_, i) => {
+                    const bar = document.createElement('i');
+                    bar.style.height = `${Math.round(5 + level(i / 60) * 17)}px`;
+                    return bar;
+                }));
+            }
+            const points = Array.from({ length: 61 }, (_, i) => {
+                const top = 90 - level(i / 60) * 80 * Math.min(1, .35 + Math.sin(Math.PI * i / 60));
+                return `${(i / .6).toFixed(1)}% ${top.toFixed(1)}%`;
+            });
+            wave.style.setProperty('--area', `polygon(0% 100%,${points.join(',')},100% 100%)`);
+        };
+        drawWave('zodiac');
+
         // The sliding highlight behind the current tab.
         const pill = $('station-pill');
+        let libraryOpen = false;
         const movePill = () => {
-            const current = root.querySelector('.station-nav-link[aria-current="page"]');
+            const current = libraryOpen
+                ? $('station-local-files')
+                : root.querySelector('.station-nav-link[aria-current="page"]');
+            for (const link of root.querySelectorAll('.station-nav-link')) link.classList.toggle('on', link === current);
             pill.style.opacity = current ? '1' : '0';
             if (!current) return;
             pill.style.width = `${current.offsetWidth}px`;
-            pill.style.transform = `translateX(${current.offsetLeft}px)`;
+            pill.style.height = `${current.offsetHeight}px`;
+            pill.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop}px)`;
+        };
+        // The app tells the menu when the Library page is in front.
+        window.__zodiacLibraryOpen = open => {
+            libraryOpen = open === true;
+            // The Library page cannot show the song colors, so pause them to keep the background matching.
+            document.documentElement.dataset.zodiacLibrary = String(libraryOpen);
+            movePill();
         };
         window.addEventListener('resize', movePill);
         document.fonts?.ready.then(movePill);

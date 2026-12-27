@@ -32,13 +32,27 @@ pub struct ViewBounds {
     pub narrow: bool,
 }
 
-/// Height taken by the player bar; matches the layout in `ui/shell.css`.
-const PLAYER_BAR: f64 = 89.0;
-const NARROW_PLAYER_BAR: f64 = 77.0;
+/// Where the page pane and the player sit; matches the layout in `ui/shell.css`.
+/// Narrow windows have a slimmer menu and smaller margins.
+struct Layout {
+    left: f64,
+    margin: f64,
+    player: f64,
+}
+const WIDE: Layout = Layout {
+    left: 230.0,
+    margin: 20.0,
+    player: 104.0,
+};
+const NARROW: Layout = Layout {
+    left: 88.0,
+    margin: 12.0,
+    player: 92.0,
+};
 
-/// The player is a bar along the bottom, shorter in narrow windows.
-/// The local view must leave SoundCloud's player visible, unless a local song is
-/// playing, in which case the local view draws the player in that same place.
+/// The local view sits in the page pane, beside the menu. It must leave SoundCloud's
+/// player visible, unless a local song is playing, in which case the local view draws
+/// the player in that same place.
 pub fn local_view_bounds(
     width: f64,
     height: f64,
@@ -46,20 +60,24 @@ pub fn local_view_bounds(
     local_playing: bool,
 ) -> ViewBounds {
     let narrow = width < 900.0;
-    let bar = if narrow {
-        NARROW_PLAYER_BAR
-    } else {
-        PLAYER_BAR
-    };
+    let layout = if narrow { NARROW } else { WIDE };
+    let Layout {
+        left,
+        margin,
+        player,
+    } = layout;
+    // The space between the pane and the player.
+    let gap = if narrow { 12.0 } else { 16.0 };
+    let player_top = (height - margin - player).max(0.0);
     let (y, view_height) = match (library_open, local_playing) {
-        (true, true) => (0.0, height),
-        (true, false) => (0.0, height - bar),
-        (false, _) => ((height - bar).max(0.0), bar.min(height)),
+        (true, true) => (margin, height - 2.0 * margin),
+        (true, false) => (margin, player_top - gap - margin),
+        (false, _) => (player_top, player.min(height)),
     };
     ViewBounds {
-        x: 0.0,
+        x: left,
         y,
-        width: width.max(1.0),
+        width: (width - left - margin).max(1.0),
         height: view_height.max(1.0),
         narrow,
     }
@@ -88,19 +106,22 @@ mod tests {
     #[test]
     fn local_view_leaves_the_player_visible() {
         let above = local_view_bounds(1200.0, 800.0, true, false);
-        assert_eq!((above.x, above.width, above.height), (0.0, 1200.0, 711.0));
+        assert_eq!(
+            (above.x, above.y, above.width, above.height),
+            (230.0, 20.0, 950.0, 640.0)
+        );
         let playing_elsewhere = local_view_bounds(1200.0, 800.0, false, true);
         assert_eq!(
             (playing_elsewhere.y, playing_elsewhere.height),
-            (711.0, 89.0)
+            (676.0, 104.0)
         );
         let narrow = local_view_bounds(700.0, 800.0, false, true);
         assert_eq!(
-            (narrow.y, narrow.height, narrow.narrow),
-            (723.0, 77.0, true)
+            (narrow.x, narrow.y, narrow.height, narrow.narrow),
+            (88.0, 696.0, 92.0, true)
         );
         let narrow_library = local_view_bounds(700.0, 800.0, true, false);
-        assert_eq!(narrow_library.height, 723.0);
+        assert_eq!(narrow_library.height, 672.0);
     }
 
     const SOURCE: &str = "https://soundcloud.com/";
