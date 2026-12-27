@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob: https://*.sndcdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <title>zodiac - Your library</title>
 <style>
-  :root { color-scheme:dark; font-family:"Segoe UI",sans-serif; background:#0c0d12; color:#f0f0f2; --accent:#9dc4fa; }
+  :root { color-scheme:dark; font-family:"Segoe UI",sans-serif; background:#0c0d12; color:#f0f0f2; --accent:#c9b2f5; }
   * { box-sizing:border-box; }
   body { margin:0; }
   button,input { font:inherit; }
@@ -170,27 +170,86 @@
     .center-header > span { display:none; }
     main { padding:20px 16px; }
   }
+
+  /* Moonlit layout: the player is a column on the left, or a bar in narrow windows. */
+  :root { font-family:"Hanken Grotesk","Segoe UI",sans-serif; background:#15102a; color:#f3eefc; }
+  h1,h2 { font-family:Gabarito,"Segoe UI",sans-serif; }
+  h1 { font-size:34px; }
+  .layout, .layout.sidebar-compact { display:flex; flex-direction:column; height:100vh; }
+  aside, .return-link, .eyebrow { display:none; }
+  .center-header { display:flex; align-items:center; gap:12px; flex:none; padding:12px 16px 0 0; border:0; background:none; }
+  .topnav { display:flex; padding:5px; border-radius:99px; background:#211a3d; }
+  .topnav .nav { width:auto; padding:10px 18px; border-radius:99px; color:#b9add6; font-size:14px; font-weight:700; line-height:1; }
+  .topnav .nav.active { background:var(--accent); color:#1d1433; box-shadow:none; }
+  .center-search { flex:1; max-width:380px; height:44px; margin-left:auto; padding:0 6px 0 8px; border:0; border-radius:99px; background:#211a3d; }
+  .center-search button { border:0; }
+  .round { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:#211a3d; font-size:18px; }
+  main { flex:1; min-height:0; overflow:auto; padding:28px 16px 32px 4px; }
+  .action, .filter { border:0; border-radius:99px; background:#2c2350; color:#f3eefc; padding:10px 18px; }
+  .action.primary, .filter[aria-pressed="true"] { background:var(--accent); color:#1d1433; }
+  #search-form #search { color:#f3eefc; }
+  .folder { border:0; border-radius:99px; background:#211a3d; }
+  .tiles { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+  .tile-art { border:0; border-radius:22px; background:#2c2350; transition:transform .45s cubic-bezier(.3,1.35,.45,1),border-radius .45s; }
+  .tile-open:hover .tile-art, .tile-open:focus-visible .tile-art { border-radius:50%; transform:translateY(-5px); }
+  #tracks { border:0; }
+  .track-row { border:0; border-radius:16px; }
+  .track-row:hover { background:#2c2350; }
+  .player, body[data-compact="true"] .player {
+    inset:12px auto 12px 12px; width:340px; height:auto; display:flex; flex-direction:column; justify-content:center; align-items:stretch;
+    gap:22px; padding:24px; border:0; border-radius:32px; color:#1d1433; backdrop-filter:none; overflow:auto;
+    background:color-mix(in oklab,var(--accent) 62%,#f6f1ff);
+  }
+  .player .now { flex-direction:column; text-align:center; gap:16px; }
+  .player .now .art { display:grid; width:min(260px,100%,38vh); height:auto; aspect-ratio:1; border-radius:50%; overflow:hidden; background:#2a2150; font-size:80px; }
+  .player .now-text { max-width:100%; }
+  .player .now strong { font:800 21px/1.25 Gabarito,"Segoe UI",sans-serif; }
+  .player .now small { color:#1d1433b0; font-size:14px; }
+  .player .icon, .player .volume, .player .timeline { color:#1d1433; }
+  .player .icon:hover, .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { color:#1d1433; }
+  .player .icon[aria-pressed="true"], .player .icon[data-active="true"] { background:#1d143326; border-radius:50%; width:32px; height:32px; }
+  .player .control-row { height:68px; grid-template-columns:repeat(2,44px) 68px repeat(2,44px); }
+  .player .play { width:64px; height:64px; background:#1d1433; color:#fff; }
+  .player .play::after { width:26px; height:26px; }
+  .player input[type="range"] { accent-color:#1d1433; }
+  .player input[type="range"]::-webkit-slider-runnable-track { background:linear-gradient(to right,#1d1433 var(--range-fill,0%),#1d143340 var(--range-fill,0%)); }
+  .player input[type="range"]::-webkit-slider-thumb { background:#1d1433; }
+  .player .volume { display:flex; justify-content:center; }
+  body:not([data-narrow="true"]) .player #volume { display:block; width:140px; }
+  body[data-local-player="true"] .layout { margin-left:364px; }
+  body[data-local-player="false"] .player, body[data-compact="true"] .layout { display:none; }
+  body[data-narrow="true"] .layout { margin-left:0; padding-left:12px; }
+  body[data-narrow="true"][data-local-player="true"] .layout { height:calc(100vh - 88px); }
+  body[data-narrow="true"] .player {
+    inset:auto 12px 12px; width:auto; height:76px; flex-direction:row; align-items:center; gap:14px; padding:8px 16px; border-radius:99px; overflow:hidden;
+  }
+  body[data-narrow="true"] .player .now { flex:1; flex-direction:row; text-align:left; gap:10px; }
+  body[data-narrow="true"] .player .now .art { width:56px; font-size:24px; }
+  body[data-narrow="true"] .player .now strong { font-size:14px; }
+  body[data-narrow="true"] .player .control-row { grid-template-columns:repeat(2,32px) 52px repeat(2,32px); height:52px; }
+  body[data-narrow="true"] .player .play { width:46px; height:46px; }
+  body[data-narrow="true"] .player .timeline, body[data-narrow="true"] .player .volume { display:none; }
+  @media(max-width:1000px) { .topnav .nav { padding:9px 10px; font-size:12px; } .center-search { min-width:0; } }
+  @media(prefers-reduced-motion:reduce) { .tile-art { transition:none; } }
 </style>
 </head>
 <body>
 <div class="layout" id="layout">
   <aside>
     <div class="brand-row"><div class="brand">zodiac</div><div class="brand-actions"><button class="compact-toggle" id="compact-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">‹</button><button id="refresh-playlists" type="button" aria-label="Refresh playlists" title="Refresh">↻</button></div></div>
-    <nav class="navigation" aria-label="Station navigation">
-      <button class="nav" id="go-following" type="button" aria-label="Following"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span class="nav-label">Following</span></button>
-      <button class="nav" id="go-home" type="button" aria-label="Home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v9h-6v-6H9v6H3z"/></svg></span><span class="nav-label">Home</span></button>
-      <button class="nav" id="go-likes" type="button" aria-label="Liked tracks"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-7.5a5 5 0 0 0 0-7z"/></svg></span><span class="nav-label">Liked tracks</span></button>
-      <button class="nav active" type="button" aria-current="page" aria-label="Your library"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5l3 14M19 5v14"/></svg></span><span class="nav-label">Your library</span></button>
-    </nav>
     <input id="sidebar-search" type="search" maxlength="512" placeholder="Find a playlist" aria-label="Search playlists">
     <p id="sidebar-status" role="status" aria-live="polite"></p>
     <div class="side-groups" id="side-groups"></div>
-    <div class="sidebar-foot"><button class="nav" id="settings" type="button" aria-label="Settings">⚙ <span class="nav-label">&nbsp; Settings</span></button></div>
   </aside>
   <header class="center-header">
-    <span></span>
+    <nav class="topnav" aria-label="Main">
+      <button class="nav" id="go-home" type="button" aria-label="Home"><span class="nav-label">Home</span></button>
+      <button class="nav" id="go-following" type="button" aria-label="Following"><span class="nav-label">Following</span></button>
+      <button class="nav" id="go-likes" type="button" aria-label="Liked tracks"><span class="nav-label">Liked</span></button>
+      <button class="nav active" type="button" aria-current="page" aria-label="Your library"><span class="nav-label">Library</span></button>
+    </nav>
     <form class="center-search" id="search-form"><input id="search" type="search" placeholder="Search your library" aria-label="Search your library"><button type="submit">Search</button></form>
-    <span></span>
+    <button class="round" id="settings" type="button" aria-label="Settings">&#9881;</button>
   </header>
   <main>
     <button class="return-link" id="soundcloud" type="button">← Back to SoundCloud</button>
@@ -845,7 +904,8 @@
   audio.addEventListener('error', () => {
     if (audio.error) status('Could not decode this MP3 file.');
   });
-  window.__zcloudSetView = (compact, localPlayer, height, top) => {
+  window.__zcloudSetView = (compact, localPlayer, height, top, narrow) => {
+    document.body.dataset.narrow = String(narrow === true);
     document.body.dataset.compact = String(compact);
     document.body.dataset.localPlayer = String(localPlayer);
     document.documentElement.style.setProperty('--galaxy-window-height', `${height}px`);

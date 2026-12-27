@@ -1,0 +1,93 @@
+<header id="station-top">
+    <nav id="station-nav" aria-label="Main">
+        <span id="station-pill" aria-hidden="true"></span>
+        <a class="station-nav-link" data-station-route="/discover" href="https://soundcloud.com/discover">Home</a>
+        <a class="station-nav-link" data-station-route="/you/stream" href="https://soundcloud.com/you/stream">Following</a>
+        <a class="station-nav-link" data-station-route="/you/likes" href="https://soundcloud.com/you/likes">Liked</a>
+        <button class="station-nav-link" id="station-local-files" type="button">Library</button>
+    </nav>
+    <form id="station-search-form" action="https://soundcloud.com/search" method="get">
+        <input id="station-search" name="q" type="search" placeholder="Search SoundCloud" aria-label="Search SoundCloud">
+        <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg></button>
+    </form>
+    <button id="station-settings" type="button" aria-label="Settings" title="Settings (F1)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+</header>
+
+<aside id="station-onair" aria-label="Player" data-full="false">
+    <div class="stage-top">
+        <span class="stage-brand">zodiac</span>
+        <span id="station-play-state">Paused</span>
+        <button id="stage-expand" type="button" aria-label="Open full view" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+    </div>
+    <div class="moon">
+        <img id="station-artwork" alt="Current track artwork" hidden>
+        <div id="station-art-placeholder" class="station-art-placeholder" aria-hidden="true">&#9789;</div>
+        <svg class="moon-shade" viewBox="-50 -50 100 100" aria-hidden="true"><path id="moon-shadow" d=""/></svg>
+    </div>
+    <div class="stage-info">
+        <div class="stage-text">
+            <h2 id="station-track-title">Nothing playing yet</h2>
+            <p id="station-track-artist">Pick a song to start</p>
+        </div>
+        <div class="stage-seek">
+            <div id="stage-wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <div class="stage-times"><span id="stage-elapsed">0:00</span><span id="stage-duration">0:00</span></div>
+        </div>
+        <div class="stage-transport">
+            <button id="stage-shuffle" type="button" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3m-3-3 3 3-3 3M4 17h3c1.500 0 2.800-1.500 4-3.500M13 10.500c1.200-2 2.500-3.500 4-3.500h3m-3-3 3 3-3 3"/></svg></button>
+            <button id="stage-prev" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+            <button id="stage-play" type="button" aria-label="Play"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+            <button id="stage-next" type="button" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+            <button id="stage-repeat" type="button" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></svg></button>
+        </div>
+        <div class="stage-actions">
+            <button class="station-action" id="station-action-like" type="button" aria-label="Like track" title="Like"><svg viewBox="0 0 24 24"><path d="M20 5.500a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-7.500a5 5 0 0 0 0-7z"/></svg></button>
+            <button class="station-action" id="station-action-queue" type="button" aria-label="Open queue" title="Queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h10M18 12v6l3-1.500"/></svg></button>
+            <button class="station-action" id="station-action-follow" type="button" aria-label="Follow artist" title="Follow artist"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></button>
+            <label class="stage-volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6"/></svg><input id="stage-volume" type="range" min="0" max="100" step="1" aria-label="Volume"></label>
+        </div>
+    </div>
+</aside>
+
+<button id="library-launcher" hidden aria-expanded="false" aria-controls="library-panel">Library</button>
+<aside id="library-panel" aria-label="Your playlists">
+    <div class="shelf-tools">
+        <input id="library-search" type="search" maxlength="512" placeholder="Find a playlist" aria-label="Search playlists">
+        <button class="library-action" id="library-refresh" type="button" aria-label="Refresh playlists" title="Refresh playlists">&#8635;</button>
+        <button id="library-compact" type="button" hidden aria-expanded="true">&#8249;</button>
+        <button id="library-close" type="button" hidden>&#215;</button>
+    </div>
+    <p id="library-status" role="status" aria-live="polite"></p>
+    <div id="playlist-items"><div class="library-empty">Press refresh to load your playlists.</div></div>
+</aside>
+
+<div id="scrim"></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-label="zodiac settings">
+    <div class="topline"><h1>Settings</h1><button id="close" type="button" aria-label="Close settings">&#215;</button></div>
+    <p class="section-label">Color</p>
+    <div class="palette" role="group" aria-label="Accent color">
+        <button class="swatch" data-color="#c9b2f5" aria-label="Moon lavender"></button>
+        <button class="swatch" data-color="#fb8fb0" aria-label="Pink"></button>
+        <button class="swatch" data-color="#ff6b7f" aria-label="Coral red"></button>
+        <button class="swatch" data-color="#ff8a4c" aria-label="Orange"></button>
+        <button class="swatch" data-color="#6fd9ae" aria-label="Mint"></button>
+        <button class="swatch" data-color="#72c6f5" aria-label="Sky blue"></button>
+        <button class="swatch" data-color="#ede9f5" aria-label="Moonlight white"></button>
+        <input id="custom-color" type="color" aria-label="Choose a custom color">
+    </div>
+    <p class="section-label">Night sky</p>
+    <div class="card">
+        <label class="title" for="galaxy-intensity">Galaxy intensity <output id="galaxy-intensity-value"></output></label>
+        <input id="galaxy-intensity" type="range" min="0" max="100" step="1">
+    </div>
+    <label class="card row"><span><span class="title">Galaxy motion</span><span class="description">Drifting stars behind the pages.</span></span><span class="switch"><input id="galaxy-motion" type="checkbox" aria-label="Galaxy motion"><span class="track"></span></span></label>
+    <label class="card row"><span><span class="title">Cover art glow</span><span class="description">A soft glow from the current artwork.</span></span><span class="switch"><input id="cover-glow" type="checkbox" aria-label="Cover art glow"><span class="track"></span></span></label>
+    <p class="section-label">Listening</p>
+    <label class="card row"><span><span class="title">Ad blocking</span><span class="description">Blocks requests matched by your filter lists.</span><span id="blocked-count" class="description" role="status" aria-live="polite">0 ad requests blocked this session</span></span><span class="switch"><input id="adblock" type="checkbox" aria-label="Ad blocking"><span class="track"></span></span></label>
+    <label class="card row"><span><span class="title">Full-playlist shuffle</span><span class="description">Loads the whole playlist before shuffling.</span></span><span class="switch"><input id="full-playlist-shuffle" type="checkbox" aria-label="Full-playlist shuffle"><span class="track"></span></span></label>
+    <label class="card row"><span><span class="title">Discord Rich Presence</span><span class="description">Shows what you're playing. Discord must be running.</span></span><span class="switch"><input id="discord-rich-presence" type="checkbox" aria-label="Discord Rich Presence"><span class="track"></span></span></label>
+    <p class="footer">F1 opens settings. Esc closes.</p>
+</aside>
+<div id="cover-art-glow-a" aria-hidden="true"></div>
+<div id="cover-art-glow-b" aria-hidden="true"></div>
+<div id="shuffle-status" role="status" aria-live="polite"></div>
