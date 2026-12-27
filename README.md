@@ -4,7 +4,7 @@
 
 # zodiac
 
-**A calm, glassy SoundCloud desktop client for Windows.**
+**A unique SoundCloud desktop client for Windows.**
 
 [![Latest release](https://img.shields.io/github/v/release/zackaryvenom/soundcloud-rust-client?style=flat-square&color=82a5f0&label=release)](https://github.com/zackaryvenom/soundcloud-rust-client/releases/latest)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2a2030?style=flat-square)
