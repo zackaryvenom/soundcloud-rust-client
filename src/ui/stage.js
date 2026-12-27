@@ -42,13 +42,16 @@
         };
         const say = message => window.__RUSTCLOUD_SHUFFLE_NOTIFY__?.(message);
         let report = 0;
-        // Called just before the click; says afterwards what happened to the queue.
-        const reportShuffle = () => {
+        const shuffleOn = queue => queue?.getState
+            ? !!queue.getState('shuffle')
+            : !!native('.shuffleControl')?.classList.contains('m-shuffling');
+        // Asks SoundCloud's queue directly, then says what happened to it.
+        const toggleShuffle = () => {
             clearInterval(report);
-            const button = native('.shuffleControl');
-            if (!button) return say('Shuffle: SoundCloud has no shuffle button right now.');
             const queue = window.__zodiacQueueController?.();
-            const was = button.classList.contains('m-shuffling');
+            const button = native('.shuffleControl');
+            if (!queue && !button) return say('Shuffle: SoundCloud has no player to shuffle yet.');
+            const was = shuffleOn(queue);
             const upcoming = () => {
                 const items = queue?.getQueue();
                 if (!items) return [];
@@ -57,13 +60,17 @@
             };
             const before = upcoming();
             const startedAt = Date.now();
+            say(queue ? 'Shuffle pressed…' : 'Shuffle pressed… (using SoundCloud’s button)');
+            if (queue) queue.toggleShuffle();
+            else button.click();
             report = setInterval(() => {
-                const on = !!native('.shuffleControl')?.classList.contains('m-shuffling');
-                // Loading a long playlist first can take up to a minute.
+                const on = shuffleOn(queue);
+                const waited = Date.now() - startedAt;
                 if (on === was) {
-                    if (Date.now() - startedAt < 65000) return;
-                    clearInterval(report);
-                    return say('Shuffle: SoundCloud did not respond to the button.');
+                    // Loading a long playlist first can take up to a minute.
+                    if (waited > 65000) clearInterval(report);
+                    if (waited > 3000) say('Shuffle has not switched yet. SoundCloud may still be loading the playlist.');
+                    return;
                 }
                 clearInterval(report);
                 syncModes();
@@ -78,15 +85,14 @@
 
         for (const [id, selector] of Object.entries(controls)) {
             $(id).addEventListener('click', () => {
-                if (id === 'stage-shuffle') reportShuffle();
-                native(selector)?.click();
+                if (id === 'stage-shuffle') toggleShuffle();
+                else native(selector)?.click();
                 setTimeout(syncModes, 50);
             });
         }
         const syncModes = () => {
-            const shuffle = native('.shuffleControl');
             const repeat = native('.repeatControl');
-            $('stage-shuffle').setAttribute('aria-pressed', String(!!shuffle?.classList.contains('m-shuffling')));
+            $('stage-shuffle').setAttribute('aria-pressed', String(shuffleOn(window.__zodiacQueueController?.())));
             const repeating = !!repeat && (repeat.classList.contains('m-one') || repeat.classList.contains('m-all'));
             $('stage-repeat').setAttribute('aria-pressed', String(repeating));
             $('stage-repeat').setAttribute('aria-label', repeat?.classList.contains('m-one') ? 'Repeat one' : 'Repeat');
