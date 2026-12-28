@@ -287,3 +287,20 @@ test('sidebar follows SoundCloud state and sends only sidebar actions', async ()
   p.element('search').dispatchEvent(new Event('input'));
   assert.equal(p.messageBodies.some(message => JSON.stringify(message).includes('Alpha.mp3')), false);
 });
+
+test('the full player lists the coming songs and plays the one clicked', async () => {
+  const p = player();
+  await addSongs(p);
+  p.element('tracks').children[0].children[0].click();
+  await settle();
+  p.element('expand').click();
+  assert.deepEqual({ ...p.messageBodies.at(-1) }, { type: 'full-player', open: true });
+  p.window.__zcloudSetFull(true);
+  const rows = p.element('up-next-list').children;
+  assert.deepEqual(rows.map(row => row.children[0].textContent), ['Bravo', 'Charlie', 'Delta']);
+  rows[1].click();
+  await settle();
+  assert.equal(p.element('now-title').textContent, 'Charlie');
+  p.element('expand').click();
+  assert.equal(p.messageBodies.at(-1).open, false);
+});

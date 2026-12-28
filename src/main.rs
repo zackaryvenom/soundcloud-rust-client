@@ -38,6 +38,8 @@ mod desktop {
     };
     use windows::{
         core::{w, Interface, PWSTR},
+        Win32::Foundation::HWND,
+        Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn},
         Win32::System::Com::IStream,
     };
     use winit::{
@@ -162,6 +164,8 @@ mod desktop {
         Playing,
         #[serde(rename = "local-cleared")]
         Cleared,
+        #[serde(rename = "full-player")]
+        FullPlayer { open: bool },
         #[serde(rename = "local-ready")]
         Ready,
         #[serde(rename = "open-playlist")]
@@ -2258,6 +2262,25 @@ The requests are answered locally; they are not sent to those hosts.</p>
         unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) }
     }
 
+    /// Clips a child webview to a rounded rectangle (width, height, corner diameter), or unclips it.
+    fn round_view(view: &WebView, shape: Option<(i32, i32, i32)>) {
+        let mut hwnd = HWND::default();
+        // SAFETY: the controller belongs to a live webview on this thread, and Windows takes
+        // ownership of the region once SetWindowRgn succeeds.
+        unsafe {
+            if let Err(error) = view.controller().ParentWindow(&mut hwnd) {
+                eprintln!("Could not find the local files window: {error}");
+                return;
+            }
+            let region = shape.map(|(width, height, corner)| {
+                CreateRoundRectRgn(0, 0, width + 1, height + 1, corner, corner)
+            });
+            if SetWindowRgn(hwnd, region, true) == 0 {
+                eprintln!("Could not shape the local files view.");
+            }
+        }
+    }
+
     enum UserEvent {
         RequestBlocked(usize),
         ToggleSettings,
@@ -2265,6 +2288,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         ShowSoundCloud,
         LocalPlaying,
         LocalCleared,
+        LocalFull(bool),
         LocalReady,
         GalaxyMotionChanged,
         SoundCloudPlaying,
@@ -2285,6 +2309,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
         web_context: Option<WebContext>,
         local_visible: bool,
         local_active: bool,
+        local_full: bool,
         local_ready: bool,
         library_snapshot: Vec<LibraryPlaylist>,
         sidebar_state: SidebarState,
@@ -2349,13 +2374,28 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 );
                 let narrow = view.narrow;
                 let top = view.y;
-                let bounds = Rect {
-                    position: LogicalPosition::new(view.x, view.y).into(),
-                    size: LogicalSize::new(view.width, view.height).into(),
+                let full = self.local_full && self.local_active;
+                let bounds = if full {
+                    Rect {
+                        position: LogicalPosition::new(0.0, 0.0).into(),
+                        size: LogicalSize::new(size.width, size.height).into(),
+                    }
+                } else {
+                    Rect {
+                        position: LogicalPosition::new(view.x, view.y).into(),
+                        size: LogicalSize::new(view.width, view.height).into(),
+                    }
                 };
                 if let Err(error) = local.set_bounds(bounds) {
                     eprintln!("Could not resize the local files view: {error}");
                 }
+                // As a bar it sits over the app's page: cut it to the player's shape, or its corners show.
+                let rounded = (compact && !full).then(|| {
+                    let scale = window.scale_factor();
+                    let pixels = |length: f64| (length * scale).round() as i32;
+                    (pixels(view.width), pixels(view.height), pixels(48.0))
+                });
+                round_view(local, rounded);
 
                 if self.local_ready {
                     match self.settings.lock() {
@@ -2364,7 +2404,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                                 let background = serde_json::to_string(&settings.background_color)
                                     .unwrap_or_else(|_| String::from("\"\""));
                                 let script = format!(
-                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zodiacSetBackground?.({background});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});",
+                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zodiacSetBackground?.({background});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});window.__zcloudSetFull?.({full});",
                                     size.height, settings.galaxy_motion_enabled, settings.galaxy_intensity
                                 );
                                 if let Err(error) = local.evaluate_script(&script) {
@@ -2533,6 +2573,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         Ok(LocalFilesMessage::ShowSoundCloud) => UserEvent::ShowSoundCloud,
                         Ok(LocalFilesMessage::Playing) => UserEvent::LocalPlaying,
                         Ok(LocalFilesMessage::Cleared) => UserEvent::LocalCleared,
+                        Ok(LocalFilesMessage::FullPlayer { open }) => UserEvent::LocalFull(open),
                         Ok(LocalFilesMessage::Ready) => UserEvent::LocalReady,
                         Ok(LocalFilesMessage::OpenPlaylist { url }) => UserEvent::OpenPlaylist(url),
                         Ok(LocalFilesMessage::PinPlaylist { url, pinned }) => {
@@ -2607,6 +2648,21 @@ The requests are answered locally; they are not sent to those hosts.</p>
         }
 
         fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
+            if matches!(
+                event,
+                UserEvent::ToggleSettings
+                    | UserEvent::OpenSettings
+                    | UserEvent::OpenLocalFiles
+                    | UserEvent::ShowSoundCloud
+                    | UserEvent::OpenPlaylist(_)
+                    | UserEvent::OpenRoute(_)
+                    | UserEvent::LocalCleared
+                    | UserEvent::SoundCloudPlaying
+            ) && self.local_full
+            {
+                self.local_full = false;
+                self.update_local_view();
+            }
             match event {
                 UserEvent::RequestBlocked(count) => {
                     if let Some(webview) = &self.webview {
@@ -2677,6 +2733,15 @@ The requests are answered locally; they are not sent to those hosts.</p>
                         }
                     }
                     self.update_local_view();
+                }
+                UserEvent::LocalFull(open) => {
+                    self.local_full = open;
+                    self.update_local_view();
+                    if let Some(local) = &self.local_webview {
+                        if let Err(error) = local.focus() {
+                            eprintln!("Could not focus the full player: {error}");
+                        }
+                    }
                 }
                 UserEvent::LocalCleared => {
                     self.local_active = false;
@@ -3348,6 +3413,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
             web_context: None,
             local_visible: false,
             local_active: false,
+            local_full: false,
             local_ready: false,
             library_snapshot: Vec::new(),
             sidebar_state: SidebarState::default(),

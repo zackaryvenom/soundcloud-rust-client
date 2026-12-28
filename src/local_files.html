@@ -265,6 +265,43 @@
     body .player #volume { width:30px; }
   }
   @media(prefers-reduced-motion:reduce) { .tile-art { transition:none; } }
+  /* Full player: the same stacked layout as the app's, with Up next beside it. */
+  #up-next { display:none; }
+  #expand .i-close, body[data-full="true"] #expand .i-open { display:none; }
+  body[data-full="true"] #expand .i-close { display:block; }
+  body[data-full="true"] .layout { display:none; }
+  html body[data-full="true"] footer.player { position:fixed; inset:8px; width:auto; height:auto; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:2.2vh; padding:3vh 24px; overflow-y:auto; background:#17141f; }
+  html body[data-full="true"] footer.player :is(.now, .controls) { display:contents; }
+  html body[data-full="true"] footer.player :is(.now .art, .now-text, .control-row, .timeline, .volume) { position:static; flex:none; margin:0; }
+  html body[data-full="true"] footer.player .now .art { display:grid; width:min(42vh,420px,80vw); height:min(42vh,420px,80vw); border-radius:24px; font-size:64px; }
+  html body[data-full="true"] footer.player .now .art img { width:100%; height:100%; object-fit:cover; }
+  html body[data-full="true"] footer.player .now-text { display:block; width:min(640px,100%); text-align:center; }
+  html body[data-full="true"] footer.player .now strong { font-size:clamp(18px,3.4vh,28px); }
+  html body[data-full="true"] footer.player .timeline { order:1; width:min(640px,100%); height:32px; }
+  html body[data-full="true"] footer.player .control-row { order:2; display:flex; gap:14px; height:auto; }
+  html body[data-full="true"] footer.player .control-row :is(.icon, .play) { width:52px; height:52px; border-radius:18px; }
+  html body[data-full="true"] footer.player .volume { order:3; }
+  html body[data-full="true"] footer.player .volume input#volume { width:120px; }
+  html body[data-full="true"] #expand { position:absolute; right:20px; top:20px; }
+  body[data-full="true"] #up-next { display:flex; flex-direction:column; position:absolute; right:24px; top:80px; bottom:24px; width:320px; padding:18px 10px 10px; border:1px solid #ffffff17; border-radius:20px; background:#ffffff0a; }
+  #up-next h2 { margin:0 10px 10px; font-size:16px; }
+  #up-next-list { min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#ffffff22 transparent; }
+  .up-row { display:block; width:100%; padding:9px 10px; border:0; border-radius:12px; background:none; color:inherit; text-align:left; }
+  .up-row:hover { background:#ffffff14; }
+  .up-row :is(b, small) { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .up-row b { font-size:14px; font-weight:500; }
+  .up-row small, .up-empty { color:#a9a7b3; font-size:12px; }
+  @media(min-width:901px) { html body[data-full="true"] footer.player { padding-right:376px; } }
+  @media(max-width:900px) {
+    html body[data-full="true"] footer.player { justify-content:flex-start; padding-top:72px; }
+    body[data-full="true"] #up-next { position:static; order:4; flex:none; width:min(640px,100%); max-height:320px; }
+  }
+  /* The extra expand button needs room beside the song name. */
+  body .player .now-text { margin-right:0; max-width:calc(100% - 540px); }
+  body[data-narrow="true"] .player .now-text { max-width:calc(100% - 378px); }
+  @media(max-width:920px) { body:not([data-narrow="true"]) .player .now-text { max-width:calc(100% - 442px); } }
+  @media(max-width:540px) { body .player .now-text { max-width:calc(100% - 308px); } }
+  html body[data-full="true"] footer.player .now-text { max-width:100%; }
 </style>
 </head>
 <body>
@@ -316,10 +353,12 @@
       <button class="play" id="play" type="button" aria-label="Play"></button>
       <button class="icon" id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
       <button class="icon mode-icon" id="repeat" type="button" aria-label="Repeat off" data-active="false"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></svg></button>
+      <button class="icon" id="expand" type="button" aria-label="Open full player" aria-expanded="false"><svg viewBox="0 0 24 24"><path class="i-open" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="i-close" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
     </div>
     <div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Seek"><span id="duration">0:00</span></div>
   </div>
   <div class="volume"><button class="icon" id="mute" type="button" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="volume-waves" d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg></button><input id="volume" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volume-value">100%</output></div>
+  <section id="up-next" aria-label="Up next"><h2>Up next</h2><div id="up-next-list"></div></section>
 </footer>
 <audio id="audio" preload="metadata"></audio>
 <script>
@@ -371,6 +410,39 @@
     const seconds = Math.floor(value);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   };
+  let upKey = null;
+  const renderUpNext = () => {
+    if (document.body.dataset.full !== 'true') return;
+    const coming = shuffle
+      ? shuffleOrder.slice(shuffleIndex + 1).map(key => tracks.find(track => track.key === key)).filter(Boolean)
+      : tracks.slice(tracks.findIndex(track => track.key === currentKey) + 1);
+    const rows = coming.slice(0, 30);
+    const key = JSON.stringify(rows.map(track => [track.key, track.title, track.artist]));
+    if (key === upKey) return;
+    upKey = key;
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'up-empty';
+      empty.textContent = 'Nothing is waiting.';
+      $('up-next-list').replaceChildren(empty);
+      return;
+    }
+    $('up-next-list').replaceChildren(...rows.map(track => {
+      const row = document.createElement('button');
+      const title = document.createElement('b');
+      const artist = document.createElement('small');
+      row.type = 'button';
+      row.className = 'up-row';
+      title.textContent = track.title;
+      artist.textContent = track.artist || 'Local file';
+      row.replaceChildren(title, artist);
+      row.addEventListener('click', () => {
+        if (shuffle) shuffleIndex = shuffleOrder.indexOf(track.key);
+        playTrack(track, true);
+      });
+      return row;
+    }));
+  };
   const renderPlayer = () => {
     const current = tracks.find(track => track.key === currentKey);
     drawWave(current?.title || 'zodiac');
@@ -395,6 +467,7 @@
     $('volume-waves').setAttribute('d', audio.muted || audio.volume === 0
       ? 'M17 9l5 6M22 9l-5 6' : 'M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12');
     $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
+    renderUpNext();
   };
   // The same decorative waveform as the app's player: its shape comes from the song's name.
   let waveName = '';
@@ -949,6 +1022,20 @@
   $('compact-toggle').addEventListener('click', () => {
     post('sidebar-action', { action:'compact', value:String(!sidebar.compact) });
   });
+  // The app resizes this view, then calls __zcloudSetFull, so there is one source of truth.
+  const isFull = () => document.body.dataset.full === 'true';
+  $('expand').addEventListener('click', () => post('full-player', { open:!isFull() }));
+  document.addEventListener?.('keydown', event => {
+    if (event.key === 'Escape' && isFull()) post('full-player', { open:false });
+  });
+  window.__zcloudSetFull = full => {
+    if (isFull() === full) return;
+    document.body.dataset.full = String(full);
+    $('expand').setAttribute('aria-expanded', String(full));
+    $('expand').setAttribute('aria-label', full ? 'Close full player' : 'Open full player');
+    upKey = null;
+    renderUpNext();
+  };
   $('shuffle').addEventListener('click', () => {
     shuffle = !shuffle;
     if (shuffle) resetShuffle();
