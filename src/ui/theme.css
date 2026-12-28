@@ -73,11 +73,6 @@
 @keyframes glow-wander-a { 25% { transform:translate(38vw,12vh) scale(1.15); } 50% { transform:translate(52vw,46vh) scale(.9); } 75% { transform:translate(12vw,38vh) scale(1.2); } }
 @keyframes glow-wander-b { 25% { transform:translate(-30vw,-34vh) scale(.9); } 50% { transform:translate(-54vw,-8vh) scale(1.2); } 75% { transform:translate(-18vw,6vh) scale(1.05); } }
 @media (prefers-reduced-motion:reduce) { :is(#cover-art-glow-a, #cover-art-glow-b) i { animation:none !important; } }
-/* Scrolling content is blurred away above the pane's header and below the pane. */
-:root[data-rustcloud-theme] body::before, :root[data-rustcloud-theme] body::after { content:""; position:fixed; left:0; right:0; z-index:50; pointer-events:none; backdrop-filter:blur(48px); }
-:root[data-rustcloud-theme] body::before { top:0; height:96px; -webkit-mask:linear-gradient(#000 72%,transparent); mask:linear-gradient(#000 72%,transparent); }
-:root[data-rustcloud-theme] body::after { bottom:0; height:140px; }
-
 /* SoundCloud's own player stays on the page (the zodiac player drives it) but is not shown. */
 :root[data-rustcloud-theme] body .playControls { visibility:hidden !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
 /* SoundCloud makes some of the bar's parts visible again itself, so hide every part except the queue. */
@@ -91,8 +86,6 @@
 }
 @media (max-width:899px) {
     :root[data-rustcloud-theme="riot-static"] body { padding:88px 24px 140px 100px !important; }
-    :root[data-rustcloud-theme] body::before { height:80px; }
-    :root[data-rustcloud-theme] body::after { height:116px; }
     :root[data-rustcloud-theme] body .playControls .queue.m-visible { inset:12px 12px 116px auto !important; }
 }
 @media (prefers-reduced-motion:reduce) {
