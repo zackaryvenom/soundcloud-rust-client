@@ -3,6 +3,7 @@ name: Release
 
 on:
   push:
+    branches: [moonlit-ui]
     tags: ["v*"]
   workflow_dispatch:
 
