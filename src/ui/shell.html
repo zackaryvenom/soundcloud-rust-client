@@ -109,6 +109,11 @@
     <label class="card row"><span><span class="title">Light motion</span><span class="description">The soft lights drift slowly.</span></span><span class="switch"><input id="galaxy-motion" type="checkbox" aria-label="Light motion"><span class="track"></span></span></label>
     <label class="card row"><span><span class="title">Song colors</span><span class="description">The lights take on the colors of the cover.</span></span><span class="switch"><input id="cover-glow" type="checkbox" aria-label="Song colors"><span class="track"></span></span></label>
     <p class="section-label">Listening</p>
+    <div class="card">
+        <label class="title" for="crossfade">Crossfade <output id="crossfade-value"></output></label>
+        <span class="description">Blends the end of a song into the next one.</span>
+        <input id="crossfade" type="range" min="0" max="12" step="1">
+    </div>
     <label class="card row"><span><span class="title">Ad blocking</span><span class="description">Blocks requests matched by your filter lists.</span><span id="blocked-count" class="description" role="status" aria-live="polite">0 ad requests blocked this session</span></span><span class="switch"><input id="adblock" type="checkbox" aria-label="Ad blocking"><span class="track"></span></span></label>
     <label class="card row"><span><span class="title">Full-playlist shuffle</span><span class="description">Loads the whole playlist before shuffling.</span></span><span class="switch"><input id="full-playlist-shuffle" type="checkbox" aria-label="Full-playlist shuffle"><span class="track"></span></span></label>
     <label class="card row"><span><span class="title">Discord Rich Presence</span><span class="description">Shows what you're playing. Discord must be running.</span></span><span class="switch"><input id="discord-rich-presence" type="checkbox" aria-label="Discord Rich Presence"><span class="track"></span></span></label>

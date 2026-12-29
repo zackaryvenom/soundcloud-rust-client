@@ -361,6 +361,7 @@
   <section id="up-next" aria-label="Up next"><h2>Up next</h2><div id="up-next-list"></div></section>
 </footer>
 <audio id="audio" preload="metadata"></audio>
+<audio id="fade-out"></audio>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -388,6 +389,49 @@
   let shuffleIndex = -1;
   let repeat = 'off';
   let playGeneration = 0;
+  let currentFile = null;
+  // Crossfade: the ending song moves to a second player and fades out while the next fades in.
+  const tail = $('fade-out');
+  let crossfade = 0;
+  let userVolume = audio.volume;
+  let tailUrl = '';
+  const stopTail = () => {
+    if (!tailUrl) return;
+    tail.pause();
+    tail.removeAttribute('src');
+    tail.load();
+    URL.revokeObjectURL(tailUrl);
+    tailUrl = '';
+    audio.volume = userVolume;
+  };
+  const hasNext = () => repeat === 'all' || (shuffle ? shuffleIndex + 1 < shuffleOrder.length
+    : tracks.findIndex(track => track.key === currentKey) + 1 < tracks.length);
+  const fadeTick = () => {
+    if (tailUrl) {
+      const progress = Math.min(1, audio.currentTime / crossfade || 0);
+      audio.volume = userVolume * progress;
+      tail.volume = userVolume * (1 - progress);
+      if (progress === 1) stopTail();
+      return;
+    }
+    const left = audio.duration - audio.currentTime;
+    if (audio.paused || repeat === 'one' || !(crossfade > 0) || !(audio.duration > crossfade * 2) ||
+        !(left > 0 && left <= crossfade) || !currentFile || !hasNext()) return;
+    const file = currentFile;
+    const from = audio.currentTime;
+    move(1, true);
+    tailUrl = URL.createObjectURL(file);
+    tail.muted = audio.muted;
+    tail.volume = userVolume;
+    tail.src = tailUrl;
+    tail.currentTime = from;
+    tail.play().catch(error => console.warn('[zodiac] Could not crossfade:', error));
+  };
+  tail.addEventListener('ended', stopTail);
+  window.__zcloudSetCrossfade = seconds => {
+    crossfade = seconds;
+    if (!(crossfade > 0)) stopTail();
+  };
   let scanGeneration = 0;
   let scanning = false;
   let db;
@@ -460,11 +504,11 @@
     $('seek').max = Number.isFinite(audio.duration) ? audio.duration : 0;
     $('seek').value = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
     $('seek').style.setProperty('--range-fill', `${audio.duration > 0 ? Math.min(100, audio.currentTime / audio.duration * 100) : 0}%`);
-    $('volume').style.setProperty('--range-fill', `${audio.muted ? 0 : audio.volume * 100}%`);
+    $('volume').style.setProperty('--range-fill', `${audio.muted ? 0 : userVolume * 100}%`);
     $('elapsed').textContent = time(audio.currentTime);
     $('duration').textContent = time(audio.duration);
-    $('volume-value').textContent = `${Math.round(audio.volume * 100)}%`;
-    $('volume-waves').setAttribute('d', audio.muted || audio.volume === 0
+    $('volume-value').textContent = `${Math.round(userVolume * 100)}%`;
+    $('volume-waves').setAttribute('d', audio.muted || userVolume === 0
       ? 'M17 9l5 6M22 9l-5 6' : 'M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12');
     $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
     renderUpNext();
@@ -887,6 +931,7 @@
     if (currentKey && !tracks.some(track => track.key === currentKey)) {
       playGeneration++;
       audio.pause();
+      stopTail();
       currentKey = '';
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = '';
@@ -920,6 +965,7 @@
   };
   const playTrack = async (track, preserveShuffle = false) => {
     const generation = ++playGeneration;
+    stopTail();
     try {
       const file = await track.handle.getFile();
       if (generation !== playGeneration) return;
@@ -932,6 +978,9 @@
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       clearArtwork();
       currentUrl = url;
+      currentFile = file;
+      // Set before playing, so a crossfade never starts with a burst at full volume.
+      audio.volume = tailUrl ? 0 : userVolume;
       currentKey = track.key;
       if (shuffle && !preserveShuffle) resetShuffle();
       audio.src = url;
@@ -1047,7 +1096,7 @@
   });
   $('play').addEventListener('click', async () => {
     try {
-      if (audio.paused) await audio.play(); else audio.pause();
+      if (audio.paused) await audio.play(); else { stopTail(); audio.pause(); }
     } catch (error) {
       console.error('[zodiac] Could not resume local playback:', error);
       status(`Could not resume playback: ${error.message}`);
@@ -1055,18 +1104,21 @@
   });
   $('previous').addEventListener('click', () => move(-1));
   $('next').addEventListener('click', () => move(1));
-  $('seek').addEventListener('input', event => { audio.currentTime = Number(event.target.value); });
+  $('seek').addEventListener('input', event => { stopTail(); audio.currentTime = Number(event.target.value); });
   $('volume').addEventListener('input', event => {
-    audio.volume = Number(event.target.value) / 100;
+    userVolume = Number(event.target.value) / 100;
+    stopTail();
+    audio.volume = userVolume;
     audio.muted = false;
     renderPlayer();
   });
-  $('mute').addEventListener('click', () => { audio.muted = !audio.muted; renderPlayer(); });
+  $('mute').addEventListener('click', () => { audio.muted = !audio.muted; tail.muted = audio.muted; renderPlayer(); });
   $('artwork').addEventListener('error', clearArtwork);
   audio.addEventListener('play', () => { post('local-playing'); renderPlayer(); });
   // The browser reports the time only a few times a second; move the bar every frame.
   const glide = () => {
     if (audio.paused) return;
+    fadeTick();
     if (audio.duration > 0) {
       $('seek').value = audio.currentTime;
       $('seek').style.setProperty('--range-fill', `${Math.min(100, audio.currentTime / audio.duration * 100)}%`);
@@ -1075,6 +1127,7 @@
   };
   audio.addEventListener('playing', () => window.requestAnimationFrame(glide));
   for (const event of ['pause', 'timeupdate', 'durationchange']) audio.addEventListener(event, renderPlayer);
+  audio.addEventListener('timeupdate', fadeTick);
   audio.addEventListener('ended', () => move(1, true));
   audio.addEventListener('error', () => {
     if (audio.error) status('Could not decode this MP3 file.');
@@ -1090,7 +1143,7 @@
     document.documentElement.style.setProperty('--galaxy-view-right', `${narrow === true ? 12 : 20}px`);
   };
   window.__zcloudSetAccent = color => { document.documentElement.style.setProperty('--accent', color); };
-  window.__zcloudPauseLocal = () => audio.pause();
+  window.__zcloudPauseLocal = () => { stopTail(); audio.pause(); };
   let playlistsShown = '';
   window.__zcloudSetPlaylists = (items, state) => {
     // The app resends the list often; rebuilding the same tiles would make the page stutter.

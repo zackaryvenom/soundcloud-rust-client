@@ -59,6 +59,7 @@ function player() {
   const elements = new Map();
   const audio = new Audio();
   elements.set('audio', audio);
+  elements.set('fade-out', new Audio());
   const element = id => {
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
@@ -303,4 +304,27 @@ test('the full player lists the coming songs and plays the one clicked', async (
   assert.equal(p.element('now-title').textContent, 'Charlie');
   p.element('expand').click();
   assert.equal(p.messageBodies.at(-1).open, false);
+});
+
+test('crossfade overlaps the ending song with the next one', async () => {
+  const p = player();
+  await addSongs(p);
+  p.window.__zcloudSetCrossfade(5);
+  p.element('tracks').children[0].children[0].click();
+  await settle();
+  p.audio.currentTime = 16;
+  p.audio.dispatchEvent(new Event('timeupdate'));
+  const tail = p.element('fade-out');
+  assert.equal(tail.paused, false);
+  assert.equal(tail.currentTime, 16);
+  await settle();
+  assert.equal(p.element('now-title').textContent, 'Bravo');
+  p.audio.currentTime = 1;
+  p.audio.dispatchEvent(new Event('timeupdate'));
+  assert.equal(p.audio.volume, 0.2);
+  assert.equal(tail.volume, 0.8);
+  p.audio.currentTime = 5;
+  p.audio.dispatchEvent(new Event('timeupdate'));
+  assert.equal(p.audio.volume, 1);
+  assert.equal(tail.paused, true);
 });

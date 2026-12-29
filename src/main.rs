@@ -61,6 +61,7 @@ mod desktop {
     const PAGE_TRANSITION_SCRIPT: &str = include_str!("page_transition.js");
     const FONTS_SCRIPT: &str = include_str!("ui/fonts.js");
     const STAGE_SCRIPT: &str = include_str!("ui/stage.js");
+    const FADE_SCRIPT: &str = include_str!("ui/fade.js");
     const SHELL_HTML: &str = include_str!("ui/shell.html");
     const SHELL_CSS: &str = include_str!("ui/shell.css");
     const THEME_CSS: &str = include_str!("ui/theme.css");
@@ -98,6 +99,7 @@ mod desktop {
         galaxy_motion_enabled: bool,
         galaxy_intensity: u8,
         full_playlist_shuffle_enabled: bool,
+        crossfade_seconds: u8,
         discord_rich_presence_enabled: bool,
     }
 
@@ -112,6 +114,7 @@ mod desktop {
                 galaxy_motion_enabled: true,
                 galaxy_intensity: 100,
                 full_playlist_shuffle_enabled: true,
+                crossfade_seconds: 0,
                 discord_rich_presence_enabled: true,
             }
         }
@@ -134,6 +137,8 @@ mod desktop {
         GalaxyMotion { enabled: bool },
         #[serde(rename = "galaxyIntensity")]
         GalaxyIntensity { value: u8 },
+        #[serde(rename = "crossfade")]
+        Crossfade { value: u8 },
         #[serde(rename = "fullPlaylistShuffle")]
         FullPlaylistShuffle { enabled: bool },
         #[serde(rename = "discordRichPresence")]
@@ -457,6 +462,7 @@ mod desktop {
         galaxy_motion_enabled: true,
         galaxy_intensity: 100,
         full_playlist_shuffle_enabled: true,
+        crossfade_seconds: 0,
         discord_rich_presence_enabled: true,
         ...(window.__RUSTCLOUD_SETTINGS__ || {})
     };
@@ -828,6 +834,12 @@ mod desktop {
         const galaxyIntensity = root.getElementById('galaxy-intensity');
         const galaxyIntensityValue = root.getElementById('galaxy-intensity-value');
         const fullPlaylistShuffle = root.getElementById('full-playlist-shuffle');
+        const crossfade = root.getElementById('crossfade');
+        const crossfadeValue = root.getElementById('crossfade-value');
+        const showCrossfade = () => {
+            const value = Number(crossfade.value);
+            crossfadeValue.textContent = value ? `${value} s` : 'Off';
+        };
         const discordRichPresence = root.getElementById('discord-rich-presence');
         const shuffleStatus = root.getElementById('shuffle-status');
         const artGlowLayers = [
@@ -1831,6 +1843,8 @@ mod desktop {
         galaxyIntensity.value = settings.galaxy_intensity;
         galaxyIntensityValue.textContent = `${settings.galaxy_intensity}%`;
         fullPlaylistShuffle.checked = settings.full_playlist_shuffle_enabled === true;
+        crossfade.value = settings.crossfade_seconds;
+        showCrossfade();
         discordRichPresence.checked = settings.discord_rich_presence_enabled !== false;
         colorPicker.value = settings.accent_color;
         swatches.forEach(button => {
@@ -2136,6 +2150,14 @@ mod desktop {
             updateArtworkGlow();
             post({ type: 'coverGlow', enabled: coverGlow.checked });
         });
+        crossfade.addEventListener('input', () => {
+            showCrossfade();
+            window.__zodiacSetCrossfade?.(Number(crossfade.value));
+        });
+        crossfade.addEventListener('change', () => {
+            settings.crossfade_seconds = Number(crossfade.value);
+            post({ type: 'crossfade', value: settings.crossfade_seconds });
+        });
         fullPlaylistShuffle.addEventListener('change', () => {
             settings.full_playlist_shuffle_enabled = fullPlaylistShuffle.checked;
             post({ type: 'fullPlaylistShuffle', enabled: fullPlaylistShuffle.checked });
@@ -2404,8 +2426,9 @@ The requests are answered locally; they are not sent to those hosts.</p>
                                 let background = serde_json::to_string(&settings.background_color)
                                     .unwrap_or_else(|_| String::from("\"\""));
                                 let script = format!(
-                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zodiacSetBackground?.({background});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});window.__zcloudSetFull?.({full});",
-                                    size.height, settings.galaxy_motion_enabled, settings.galaxy_intensity
+                                    "window.__zcloudSetView({compact},{show_local_player},{},{top},{narrow});window.__zcloudSetAccent({color});window.__zodiacSetBackground?.({background});window.__zcloudGalaxySetMotion({});window.__zcloudGalaxySetIntensity({});window.__zcloudSetFull?.({full});window.__zcloudSetCrossfade?.({});",
+                                    size.height, settings.galaxy_motion_enabled, settings.galaxy_intensity,
+                                    settings.crossfade_seconds
                                 );
                                 if let Err(error) = local.evaluate_script(&script) {
                                     eprintln!("Could not update the local files view: {error}");
@@ -3055,6 +3078,7 @@ The requests are answered locally; they are not sent to those hosts.</p>
                     eprintln!("Ignoring invalid saved galaxy intensity.");
                     settings.galaxy_intensity = AppSettings::default().galaxy_intensity;
                 }
+                settings.crossfade_seconds = settings.crossfade_seconds.min(12);
                 settings
             }
             Err(error) => {
@@ -3100,13 +3124,14 @@ The requests are answered locally; they are not sent to those hosts.</p>
 
     fn settings_initialization_script(settings: &AppSettings) -> Result<String, serde_json::Error> {
         Ok(format!(
-            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}",
+            "window.__RUSTCLOUD_SETTINGS__={};\nwindow.__ZODIAC_UI__={{html:{},shellCss:{},themeCss:{}}};\n{}\n{}\n{}\n{}\n{}\n{}",
             serde_json::to_string(settings)?,
             serde_json::to_string(SHELL_HTML)?,
             serde_json::to_string(SHELL_CSS)?,
             serde_json::to_string(THEME_CSS)?,
             FONTS_SCRIPT,
             STAGE_SCRIPT,
+            FADE_SCRIPT,
             GALAXY_SCRIPT,
             PAGE_TRANSITION_SCRIPT,
             SETTINGS_UI_SCRIPT
@@ -3237,6 +3262,17 @@ The requests are answered locally; they are not sent to those hosts.</p>
                 settings.galaxy_intensity = value;
                 if let Err(error) = event_proxy.send_event(UserEvent::GalaxyMotionChanged) {
                     eprintln!("Could not synchronize galaxy intensity: {error}");
+                }
+            }
+            SettingsMessage::Crossfade { value } => {
+                if value > 12 {
+                    eprintln!("Ignored invalid crossfade length.");
+                    return;
+                }
+                settings.crossfade_seconds = value;
+                // Sends the local player its new setting.
+                if let Err(error) = event_proxy.send_event(UserEvent::GalaxyMotionChanged) {
+                    eprintln!("Could not synchronize crossfade: {error}");
                 }
             }
             SettingsMessage::FullPlaylistShuffle { enabled } => {
