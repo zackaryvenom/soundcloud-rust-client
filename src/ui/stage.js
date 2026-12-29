@@ -410,22 +410,6 @@
         window.addEventListener('resize', movePill);
         document.fonts?.ready.then(movePill);
 
-        // SoundCloud scrolls the whole document, so cut its content to the pane's outline.
-        const pane = $('station-pane');
-        const clipPage = () => {
-            const app = document.getElementById('app');
-            if (!app) return;
-            const outer = app.getBoundingClientRect();
-            const inner = pane.getBoundingClientRect();
-            app.style.clipPath = `inset(${inner.top - outer.top}px ${outer.right - inner.right}px ` +
-                `${outer.bottom - inner.bottom}px ${inner.left - outer.left}px round 24px)`;
-        };
-        window.addEventListener('scroll', clipPage, { passive: true });
-        window.addEventListener('resize', clipPage);
-        // The page grows as songs load, without scrolling or resizing the window.
-        if (window.ResizeObserver) new window.ResizeObserver(clipPage).observe(document.body);
-        clipPage();
-
         return { update, movePill, closeFull: () => setFull(false), isFull: () => stage.dataset.full === 'true' };
     };
     window.__zodiacStageMath = { seconds, progress };
