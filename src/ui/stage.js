@@ -445,9 +445,10 @@
         const coverPath = (width, height, holes) => `M0 0H${width}V${height}H0z` + holes.map(
             ({ left, top, right, bottom }) => {
                 if (right <= left) return '';
+                // 2px inside the outline: Windows display scaling otherwise leaks a sliver past it.
                 const w = right - left - 48, h = bottom - top - 48;
-                return `M${left + 24} ${top}h${w}a24 24 0 0 1 24 24v${h}a24 24 0 0 1 -24 24h${-w}` +
-                    `a24 24 0 0 1 -24 -24v${-h}a24 24 0 0 1 24 -24z`;
+                return `M${left + 24} ${top + 2}h${w}a22 22 0 0 1 22 22v${h}a22 22 0 0 1 -22 22h${-w}` +
+                    `a22 22 0 0 1 -22 -22v${-h}a22 22 0 0 1 22 -22z`;
             }).join('');
         const coverPage = () => {
             if (!document.getElementById('app')) return;
