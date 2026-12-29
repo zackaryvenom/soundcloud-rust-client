@@ -17,7 +17,7 @@
             if (Math.abs(media.volume - volume.set) > 0.001) volume.own = media.volume;
             const { currentTime: time, duration } = media;
             const level = seconds > 0 && duration > seconds * 2
-                ? Math.max(0, Math.min(1, time / seconds, (duration - time) / seconds)) : 1;
+                ? Math.max(0, Math.min(1, time / Math.min(seconds, 2), (duration - time) / seconds)) : 1;
             media.volume = volume.own * level;
             volume.set = media.volume;
         }

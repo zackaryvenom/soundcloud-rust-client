@@ -16,7 +16,8 @@ test('a SoundCloud song fades in and out around the volume already chosen', () =
     const media = new Media();
     media.play();
     const volumeAt = (time) => { media.currentTime = time; tick(); return Math.round(media.volume * 100) / 100; };
-    assert.strictEqual(volumeAt(5), 0.4);
+    assert.strictEqual(volumeAt(1), 0.4); // the new song comes in quickly
+    assert.strictEqual(volumeAt(5), 0.8);
     assert.strictEqual(volumeAt(50), 0.8);
     assert.strictEqual(volumeAt(95), 0.4);
     media.volume = 0.5; // the listener turns it down

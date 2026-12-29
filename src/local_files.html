@@ -365,7 +365,8 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const audio = $('audio');
+  // Two players: `audio` is the current song; a crossfade leaves the ending one playing on `tail`.
+  let audio = $('audio');
   const post = (type, data = {}) => window.ipc.postMessage(JSON.stringify({ type, ...data }));
   const status = message => { $('status').textContent = message; };
   let folders = [];
@@ -389,9 +390,7 @@
   let shuffleIndex = -1;
   let repeat = 'off';
   let playGeneration = 0;
-  let currentFile = null;
-  // Crossfade: the ending song moves to a second player and fades out while the next fades in.
-  const tail = $('fade-out');
+  let tail = $('fade-out');
   let crossfade = 0;
   let userVolume = audio.volume;
   let tailUrl = '';
@@ -409,25 +408,22 @@
   const fadeTick = () => {
     if (tailUrl) {
       const progress = Math.min(1, audio.currentTime / crossfade || 0);
-      audio.volume = userVolume * progress;
-      tail.volume = userVolume * (1 - progress);
+      // Equal-power curves keep the loudness steady through the overlap.
+      audio.volume = userVolume * Math.sin(progress * Math.PI / 2);
+      tail.volume = userVolume * Math.cos(progress * Math.PI / 2);
       if (progress === 1) stopTail();
       return;
     }
     const left = audio.duration - audio.currentTime;
     if (audio.paused || repeat === 'one' || !(crossfade > 0) || !(audio.duration > crossfade * 2) ||
-        !(left > 0 && left <= crossfade) || !currentFile || !hasNext()) return;
-    const file = currentFile;
-    const from = audio.currentTime;
+        !(left > 0 && left <= crossfade) || !hasNext()) return;
     move(1, true);
-    tailUrl = URL.createObjectURL(file);
-    tail.muted = audio.muted;
-    tail.volume = userVolume;
-    tail.src = tailUrl;
-    tail.currentTime = from;
-    tail.play().catch(error => console.warn('[zodiac] Could not crossfade:', error));
+    // Swap before the next song loads: the ending one is never touched, so it cannot jump.
+    [audio, tail] = [tail, audio];
+    audio.muted = tail.muted;
+    tailUrl = currentUrl;
+    currentUrl = '';
   };
-  tail.addEventListener('ended', stopTail);
   window.__zcloudSetCrossfade = seconds => {
     crossfade = seconds;
     if (!(crossfade > 0)) stopTail();
@@ -978,7 +974,6 @@
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       clearArtwork();
       currentUrl = url;
-      currentFile = file;
       // Set before playing, so a crossfade never starts with a burst at full volume.
       audio.volume = tailUrl ? 0 : userVolume;
       currentKey = track.key;
@@ -1114,8 +1109,8 @@
   });
   $('mute').addEventListener('click', () => { audio.muted = !audio.muted; tail.muted = audio.muted; renderPlayer(); });
   $('artwork').addEventListener('error', clearArtwork);
-  audio.addEventListener('play', () => { post('local-playing'); renderPlayer(); });
   // The browser reports the time only a few times a second; move the bar every frame.
+  let gliding = 0;
   const glide = () => {
     if (audio.paused) return;
     fadeTick();
@@ -1123,15 +1118,18 @@
       $('seek').value = audio.currentTime;
       $('seek').style.setProperty('--range-fill', `${Math.min(100, audio.currentTime / audio.duration * 100)}%`);
     }
-    window.requestAnimationFrame(glide);
+    gliding = window.requestAnimationFrame(glide);
   };
-  audio.addEventListener('playing', () => window.requestAnimationFrame(glide));
-  for (const event of ['pause', 'timeupdate', 'durationchange']) audio.addEventListener(event, renderPlayer);
-  audio.addEventListener('timeupdate', fadeTick);
-  audio.addEventListener('ended', () => move(1, true));
-  audio.addEventListener('error', () => {
-    if (audio.error) status('Could not decode this MP3 file.');
-  });
+  for (const player of [audio, tail]) {
+    player.addEventListener('play', () => { if (player === audio) post('local-playing'); renderPlayer(); });
+    player.addEventListener('playing', () => { window.cancelAnimationFrame?.(gliding); gliding = window.requestAnimationFrame(glide); });
+    for (const event of ['pause', 'timeupdate', 'durationchange']) player.addEventListener(event, renderPlayer);
+    player.addEventListener('timeupdate', fadeTick);
+    player.addEventListener('ended', () => { if (player === audio) move(1, true); else stopTail(); });
+    player.addEventListener('error', () => {
+      if (player === audio && audio.error) status('Could not decode this MP3 file.');
+    });
+  }
   window.__zcloudSetView = (compact, localPlayer, height, top, narrow) => {
     document.body.dataset.narrow = String(narrow === true);
     document.body.dataset.compact = String(compact);
