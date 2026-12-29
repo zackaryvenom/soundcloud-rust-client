@@ -28,6 +28,7 @@ No installer. Download it and run it.
 | **Full player** | Fills the window with a large cover and a clickable **Up next** list. |
 | **Your colors** | Pick the accent and background colors, or let the lights follow the cover art. |
 | **Real shuffle** | Shuffles the whole playlist, stays on, and applies to new playlists. |
+| **Crossfade** | Blends local and SoundCloud songs into each other, up to 12 seconds. |
 | **Library** | SoundCloud playlists and your own MP3s side by side, with search and pinning. |
 | **Less noise** | Blocks many advertising requests before they reach the network. |
 | **Discord** | Optional Rich Presence with the track, artist, cover and progress. |
@@ -44,7 +45,7 @@ zodiac needs Windows 10 or 11 and the [Microsoft Edge WebView2 Runtime](https://
 
 **Player.** The button at the right of the player bar opens the full player; **Esc** closes it. Long playlists can take up to a minute to load before shuffling.
 
-**Settings.** Accent color, background color, light intensity and motion, song colors, ad blocking, full-playlist shuffle and Discord Rich Presence. Motion also follows the Windows reduced-motion setting.
+**Settings.** Accent color, background color, light intensity and motion, song colors, ad blocking, full-playlist shuffle, crossfade and Discord Rich Presence. Motion also follows the Windows reduced-motion setting.
 
 **Library.** Add folders of MP3s; zodiac reads title, artist and cover art where available. Use **Rescan folders** after changing files. Pinned playlists and songs also appear in the side menu.
 
@@ -77,5 +78,5 @@ Pushing a tag such as `v0.2.0` builds `zodiac.exe` on GitHub and publishes it as
 ## Good to know
 
 - **Ad blocking is not complete.** zodiac uses EasyList, Peter Lowe and uBlock Origin lists (via [Ghostery's adblocker](https://github.com/ghostery/adblocker)) plus a few rules of its own. SoundCloud can change how ads are delivered, and page elements are not filtered. Lists are refreshed daily and have their own licensing terms.
-- **Some features rely on SoundCloud's internals.** Shuffle, Up next and the playlist list may need updates if SoundCloud changes its site.
+- **Some features rely on SoundCloud's internals.** Shuffle, crossfade, Up next and the playlist list may need updates if SoundCloud changes its site.
 - zodiac is an independent project and is not affiliated with SoundCloud.
